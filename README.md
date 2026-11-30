@@ -4,6 +4,7 @@
   <p><strong>把抽屉里吃灰的旧安卓手机，变成一台高颜值、无广告、支持本地与主流网盘的专属儿童故事机。</strong></p>
 
   <p>
+    <a href="https://github.com/tab16360/CloudEar/releases/latest"><img src="https://img.shields.io/badge/Download-APK%20Release-FF8A4C?logo=android&logoColor=white" alt="Download APK" /></a>
     <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white" alt="Android 8.0+" /></a>
     <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-1.9-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 1.9" /></a>
     <a href="https://developer.android.com/media/media3"><img src="https://img.shields.io/badge/Media3-ExoPlayer%201.2-FF8A4C" alt="Media3" /></a>
@@ -79,7 +80,7 @@
 
 ### 2. 编译 APK
 ```bash
-git clone https://github.com/<your-username>/CloudEar.git
+git clone https://github.com/tab16360/CloudEar.git
 cd CloudEar
 
 # 指向你的本地 Android SDK 路径（或配置 ANDROID_HOME 环境变量）
