@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "StoryBoxLauncher"
+rootProject.name = "CloudEar"
 include(":app")
