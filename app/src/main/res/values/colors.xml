@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream_bg">#FFFBF2</color>
+    <color name="card_white">#FFFFFF</color>
+    <color name="warm_ink">#3D2C2E</color>
+    <color name="warm_ink_secondary">#7C6A67</color>
+    <color name="warm_orange">#FF8A4C</color>
+    <color name="warm_orange_dark">#E66B2B</color>
+    <color name="warm_orange_soft">#FFF0E3</color>
+    <color name="warm_yellow">#FFD166</color>
+    <color name="mint_green">#46B881</color>
+    <color name="mint_soft">#E6F7EE</color>
+    <color name="peach_pink">#FF7B9C</color>
+    <color name="sky_blue">#5BA8FF</color>
+    <color name="divider_soft">#F0E6D8</color>
+    <color name="rest_overlay_bg">#222845</color>
+</resources>

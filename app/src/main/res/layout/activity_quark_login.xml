@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cream_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp">
+
+        <TextView
+            android:id="@+id/btnQuarkBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_card_white"
+            android:gravity="center"
+            android:text="←"
+            android:textColor="@color/warm_ink"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="登录夸克网盘"
+            android:textColor="@color/warm_ink"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnManualCookie"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:text="粘贴Cookie"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnExtractCookie"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:text="完成导入"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvQuarkHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/warm_orange_soft"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="8dp"
+        android:text="在下方登录夸克网盘后，点击右上角「完成导入」即可自动同步"
+        android:textColor="@color/warm_orange_dark"
+        android:textSize="12sp" />
+
+    <WebView
+        android:id="@+id/webViewQuark"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+</LinearLayout>
