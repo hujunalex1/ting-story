@@ -3,16 +3,30 @@ package com.storybox.launcher.cloud
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
+import android.view.LayoutInflater
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.storybox.launcher.R
 import com.storybox.launcher.StoryBoxApp
+import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.databinding.ActivityCloudSourcesBinding
+import com.storybox.launcher.databinding.ItemCloudSourceRowBinding
+import com.storybox.launcher.databinding.ItemMountedAlbumRowBinding
 import com.storybox.launcher.model.SourceType
+import com.storybox.launcher.ui.ClothBookStyle
+import com.storybox.launcher.ui.MotionKit
+import com.storybox.launcher.ui.UiHelpers.applyTactilePress
+import com.storybox.launcher.ui.UiHelpers.dp
+import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class CloudSourcesActivity : AppCompatActivity() {
@@ -25,20 +39,33 @@ class CloudSourcesActivity : AppCompatActivity() {
         binding = ActivityCloudSourcesBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupEdgeToEdge(binding.cloudSourcesRoot)
+
+        binding.btnCloudBack.applyTactilePress()
         binding.btnCloudBack.setOnClickListener { finish() }
 
+        binding.btnClearCache.applyTactilePress()
+        binding.btnClearCache.setOnClickListener { confirmClearCache() }
+
+        binding.btnAddQuark.applyTactilePress()
         binding.btnAddQuark.setOnClickListener {
             startActivity(Intent(this, QuarkLoginActivity::class.java))
         }
-        binding.btnAddWebDav.setOnClickListener {
-            showWebDavDialog()
-        }
+        binding.btnAddWebDav.applyTactilePress()
+        binding.btnAddWebDav.setOnClickListener { showWebDavDialog() }
+        binding.btnAddBaidu.applyTactilePress()
         binding.btnAddBaidu.setOnClickListener {
             startActivity(Intent(this, BaiduLoginActivity::class.java))
         }
+        binding.btnAddAliyun.applyTactilePress()
         binding.btnAddAliyun.setOnClickListener {
             showReservedApiDialog(SourceType.ALIYUN, "阿里云盘开放平台", "ClientID", "ClientSecret")
         }
+    }
+
+    override fun finish() {
+        super.finish()
+        MotionKit.applyBackTransition(this)
     }
 
     override fun onResume() {
@@ -46,141 +73,185 @@ class CloudSourcesActivity : AppCompatActivity() {
         renderLists()
     }
 
+    private fun confirmClearCache() {
+        val curMb = StoryBoxApp.instance.getAudioCacheSizeMb()
+        if (curMb <= 0) {
+            Snackbar.make(binding.cloudSourcesRoot, "当前暂无可清理的离线音频缓存", Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("清理离线音频缓存")
+            .setMessage("确定释放约 $curMb MB 的离线音频缓存吗？不影响已挂载的故事目录，下次播放时会自动重新缓存。")
+            .setPositiveButton("清理") { _, _ ->
+                lifecycleScope.launch {
+                    val freed = withContext(Dispatchers.IO) { StoryBoxApp.instance.clearAudioCache() }
+                    renderLists()
+                    Snackbar.make(binding.cloudSourcesRoot, "已释放约 $freed MB 离线缓存", Snackbar.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
     private fun renderLists() {
-        // 1. 已绑定网盘
+        val cacheMb = StoryBoxApp.instance.getAudioCacheSizeMb()
+        MotionKit.animateIntText(binding.tvCacheUsage, cacheMb)
+        binding.progressCacheUsage.progress = cacheMb.coerceIn(0, 512)
+
+        // 1. 已绑定网盘（无外框细线台账 + 柔雾星夜蓝浏览胶囊）
         binding.containerSources.removeAllViews()
         val sources = cloudStore.getSources()
+        binding.tvBoundCount.text = "${sources.size} 个账号"
         if (sources.isEmpty()) {
             binding.containerSources.addView(makeEmptyText("尚未绑定网盘，点击上方「夸克网盘」或「WebDAV」即可添加"))
         } else {
-            for (src in sources) {
-                val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    setBackgroundResource(R.drawable.bg_card_white)
-                    setPadding(36, 30, 36, 30)
-                    val lp = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                    lp.bottomMargin = 20
-                    layoutParams = lp
+            val inflater = LayoutInflater.from(this)
+            sources.forEachIndexed { idx, src ->
+                val row = ItemCloudSourceRowBinding.inflate(inflater, binding.containerSources, false)
+                row.tvSourceName.text = src.name
+                row.tvSourceSub.text = when (src.type) {
+                    SourceType.QUARK -> "网页授权有效 · 随时浏览挂载目录"
+                    SourceType.WEBDAV -> src.baseUrl
+                    SourceType.BAIDU -> "Cookie 凭据有效 · 点击浏览挂载目录"
+                    SourceType.ALIYUN -> "已配置 Key: ${src.clientId.take(6)}…"
+                    SourceType.LOCAL -> "本地"
                 }
-                val info = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                val title = TextView(this).apply {
-                    text = "${src.type.badge} ${src.name}"
-                    textSize = 16f
-                    setTextColor(getColor(R.color.warm_ink))
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                }
-                val sub = TextView(this).apply {
-                    text = when (src.type) {
-                        SourceType.QUARK -> "夸克网盘 · 点击选择故事文件夹"
-                        SourceType.WEBDAV -> src.baseUrl
-                        SourceType.BAIDU -> "百度网盘 · 点击选择故事文件夹"
-                        SourceType.ALIYUN -> "阿里云盘 · 已配置 Key: ${src.clientId.take(6)}..."
-                        SourceType.LOCAL -> "本地"
-                    }
-                    textSize = 12f
-                    setTextColor(getColor(R.color.warm_ink_secondary))
-                }
-                info.addView(title)
-                info.addView(sub)
+                row.rowDivider.visibility = if (idx == sources.lastIndex) View.GONE else View.VISIBLE
 
-                val btnDel = TextView(this).apply {
-                    text = "删除"
-                    textSize = 13f
-                    setTextColor(getColor(R.color.peach_pink))
-                    setPadding(24, 12, 8, 12)
-                    setOnClickListener {
-                        AlertDialog.Builder(this@CloudSourcesActivity)
-                            .setTitle("删除网盘源")
-                            .setMessage("确定移除「${src.name}」及其挂载的云端故事集吗？")
-                            .setPositiveButton("删除") { _, _ ->
-                                cloudStore.deleteSource(src.id)
-                                renderLists()
-                            }
-                            .setNegativeButton("取消", null)
-                            .show()
-                    }
-                }
-
-                card.addView(info)
-                card.addView(btnDel)
-                card.setOnClickListener {
+                val openBrowser = {
                     if (src.type == SourceType.QUARK || src.type == SourceType.WEBDAV || src.type == SourceType.BAIDU) {
-                        val intent = Intent(this, CloudBrowserActivity::class.java).apply {
-                            putExtra("source_id", src.id)
-                        }
-                        startActivity(intent)
+                        startActivity(
+                            Intent(this, CloudBrowserActivity::class.java).putExtra("source_id", src.id)
+                        )
                     } else {
-                        Toast.makeText(
-                            this,
-                            "${src.type.displayName}已保存配置，当前建议通过 WebDAV / OpenList 直接挂载播放",
-                            Toast.LENGTH_LONG
+                        Snackbar.make(
+                            binding.cloudSourcesRoot,
+                            "${src.type.displayName}已保存凭据，当前建议通过 WebDAV / OpenList 挂载播放",
+                            Snackbar.LENGTH_LONG
                         ).show()
                     }
                 }
-                binding.containerSources.addView(card)
+                row.sourceRowRoot.setOnClickListener { openBrowser() }
+                row.btnBrowseSource.applyTactilePress()
+                row.btnBrowseSource.setOnClickListener { openBrowser() }
+
+                row.btnDeleteSource.setOnClickListener {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("删除网盘源")
+                        .setMessage("确定移除「${src.name}」及其挂载的云端故事集吗？")
+                        .setPositiveButton("删除") { _, _ ->
+                            cloudStore.deleteSource(src.id)
+                            renderLists()
+                        }
+                        .setNegativeButton("取消", null)
+                        .show()
+                }
+                binding.containerSources.addView(row.root)
             }
         }
 
-        // 2. 已挂载到桌面的云端故事集
+        // 2. 已挂载到儿童桌面的云端故事集（精装迷你色卡 + 柔雾同步胶囊 + 撤销移除）
         binding.containerMountedAlbums.removeAllViews()
         val mounted = cloudStore.getMountedAlbums()
+        binding.tvMountedCount.text = "${mounted.size} 个故事集"
         if (mounted.isEmpty()) {
-            binding.containerMountedAlbums.addView(makeEmptyText("暂未挂载云端故事文件夹，点击上方已绑定网盘进入目录勾选"))
+            binding.containerMountedAlbums.addView(makeEmptyText("暂未挂载云端故事文件夹，点击上方已绑定网盘进入目录挂载"))
         } else {
-            for (album in mounted) {
-                val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    setBackgroundResource(R.drawable.bg_card_white)
-                    setPadding(36, 28, 36, 28)
-                    val lp = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                    lp.bottomMargin = 18
-                    layoutParams = lp
+            val inflater = LayoutInflater.from(this)
+            mounted.forEachIndexed { idx, album ->
+                val row = ItemMountedAlbumRowBinding.inflate(inflater, binding.containerMountedAlbums, false)
+                val palette = ClothBookStyle.forAlbumName(
+                    album.name,
+                    isCollection = album.subAlbums.isNotEmpty()
+                )
+                row.mountedBookSwatch.background = ClothBookStyle.buildBookDrawable(this, palette, 4f, 7f)
+                row.mountedBookSwatch.clipToOutline = true
+                row.tvMountedName.text = StoryRepository.cleanAlbumDisplayName(album.name)
+                row.tvMountedSub.text = if (album.subAlbums.isNotEmpty()) {
+                    "${album.subAlbums.size} 部合集 · ${album.sourceType.displayName}"
+                } else {
+                    "${album.tracks.size} 集 · ${album.sourceType.displayName}"
                 }
-                val tv = TextView(this).apply {
-                    text = "${album.sourceType.badge} ${album.name}（${album.tracks.size} 集）"
-                    textSize = 15f
-                    setTextColor(getColor(R.color.warm_ink))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                row.rowDivider.visibility = if (idx == mounted.lastIndex) View.GONE else View.VISIBLE
+
+                row.btnSyncAlbum.applyTactilePress()
+                row.btnSyncAlbum.setOnClickListener { syncMountedAlbum(album) }
+                row.btnRemoveAlbum.setOnClickListener {
+                    cloudStore.removeMountedAlbum(album.id)
+                    renderLists()
+                    Snackbar.make(binding.cloudSourcesRoot, "已移除「${album.name}」", Snackbar.LENGTH_LONG)
+                        .setAction(R.string.action_undo) {
+                            cloudStore.saveMountedAlbum(album)
+                            renderLists()
+                        }
+                        .show()
                 }
-                val btnRemove = TextView(this).apply {
-                    text = "移除"
-                    textSize = 13f
-                    setTextColor(getColor(R.color.peach_pink))
-                    setPadding(24, 8, 8, 8)
-                    setOnClickListener {
-                        cloudStore.removeMountedAlbum(album.id)
+                binding.containerMountedAlbums.addView(row.root)
+            }
+        }
+    }
+
+    private fun syncMountedAlbum(album: MountedCloudAlbum) {
+        val src = cloudStore.getSourceById(album.sourceId)
+        if (src == null) {
+            Snackbar.make(binding.cloudSourcesRoot, "找不到对应的网盘账号", Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        Snackbar.make(binding.cloudSourcesRoot, "正在同步「${album.name}」目录…", Snackbar.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            try {
+                if (album.subAlbums.isNotEmpty()) {
+                    val subFolders = withContext(Dispatchers.IO) {
+                        val items = CloudManager.listFolder(src, album.remoteFolderId)
+                        CloudManager.extractSubFolders(items)
+                    }
+                    val books = CloudManager.scanCollectionBooks(src, subFolders)
+                    if (books.isEmpty()) {
+                        Snackbar.make(binding.cloudSourcesRoot, "未发现有效子目录音频，保持原有列表", Snackbar.LENGTH_LONG).show()
+                    } else {
+                        cloudStore.saveMountedAlbum(album.copy(subAlbums = books))
                         renderLists()
+                        Snackbar.make(
+                            binding.cloudSourcesRoot,
+                            "已同步合集「${album.name}」（${books.size} 部 · ${books.sumOf { it.tracks.size }} 集）",
+                            Snackbar.LENGTH_SHORT
+                        ).show()
+                    }
+                } else {
+                    val tracks = withContext(Dispatchers.IO) {
+                        val items = CloudManager.listFolder(src, album.remoteFolderId)
+                        CloudManager.extractAudioTracks(items)
+                    }
+                    if (tracks.isEmpty()) {
+                        Snackbar.make(binding.cloudSourcesRoot, "目录中未发现音频文件，保持原有列表", Snackbar.LENGTH_LONG).show()
+                    } else {
+                        cloudStore.saveMountedAlbum(album.copy(tracks = tracks))
+                        renderLists()
+                        Snackbar.make(
+                            binding.cloudSourcesRoot,
+                            "已同步「${album.name}」，共 ${tracks.size} 集",
+                            Snackbar.LENGTH_SHORT
+                        ).show()
                     }
                 }
-                card.addView(tv)
-                card.addView(btnRemove)
-                binding.containerMountedAlbums.addView(card)
+            } catch (e: Exception) {
+                Snackbar.make(binding.cloudSourcesRoot, "同步失败：${e.message}", Snackbar.LENGTH_LONG).show()
             }
         }
     }
 
     private fun makeEmptyText(msg: String): TextView = TextView(this).apply {
         text = msg
-        textSize = 13f
-        setTextColor(getColor(R.color.warm_ink_secondary))
-        setPadding(12, 12, 12, 16)
+        setTextAppearance(R.style.TextAppearance_CloudEar_BodyMedium)
+        setPadding(0, dp(12), 0, dp(12))
     }
 
     private fun showWebDavDialog() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
+            setPadding(dp(24), dp(12), dp(24), dp(4))
         }
-        val etName = EditText(this).apply { hint = "名称（如：家里NAS / AList）"; setText("WebDAV 网盘") }
+        val etName = EditText(this).apply { hint = "名称（如：家里 NAS / AList）"; setText("WebDAV 网盘") }
         val etUrl = EditText(this).apply {
             hint = "WebDAV 地址（如 http://192.168.1.10:5244/dav/）"
             inputType = InputType.TYPE_TEXT_VARIATION_URI
@@ -192,14 +263,14 @@ class CloudSourcesActivity : AppCompatActivity() {
         }
         box.addView(etName); box.addView(etUrl); box.addView(etUser); box.addView(etPass)
 
-        AlertDialog.Builder(this)
-            .setTitle("🌐 添加 WebDAV 网盘")
-            .setMessage("支持坚果云、群晖/飞牛/极空间 NAS，或通过 AList/OpenList 挂载百度/阿里/夸克网盘")
+        MaterialAlertDialogBuilder(this)
+            .setTitle("添加 WebDAV 网盘")
+            .setMessage("支持坚果云、群晖/飞牛/极空间 NAS，或通过 AList/OpenList 挂载各类网盘")
             .setView(box)
             .setPositiveButton("保存并浏览") { _, _ ->
                 val url = etUrl.text.toString().trim()
                 if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                    Toast.makeText(this, "请输入 http:// 或 https:// 开头的有效地址", Toast.LENGTH_SHORT).show()
+                    Snackbar.make(binding.cloudSourcesRoot, "请输入 http:// 或 https:// 开头的有效地址", Snackbar.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val cfg = CloudSourceConfig(
@@ -226,7 +297,7 @@ class CloudSourcesActivity : AppCompatActivity() {
     ) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
+            setPadding(dp(24), dp(12), dp(24), dp(4))
         }
         val etId = EditText(this).apply { hint = "输入 $idLabel" }
         val etSecret = EditText(this).apply {
@@ -235,14 +306,14 @@ class CloudSourcesActivity : AppCompatActivity() {
         }
         box.addView(etId); box.addView(etSecret)
 
-        AlertDialog.Builder(this)
-            .setTitle("☁️ 配置 ${type.displayName}")
-            .setMessage("可在 $platformName 申请个人开发者凭据并保存在此处；若暂未申请，推荐使用「WebDAV + OpenList/AList」免审核直接挂载。")
+        MaterialAlertDialogBuilder(this)
+            .setTitle("配置 ${type.displayName}")
+            .setMessage("可在 $platformName 申请个人开发者凭据并保存；若暂未申请，推荐使用 WebDAV + OpenList/AList 直接挂载。")
             .setView(box)
             .setPositiveButton("保存凭据") { _, _ ->
                 val cid = etId.text.toString().trim()
                 if (cid.isEmpty()) {
-                    Toast.makeText(this, "请输入 $idLabel", Toast.LENGTH_SHORT).show()
+                    Snackbar.make(binding.cloudSourcesRoot, "请输入 $idLabel", Snackbar.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 cloudStore.saveSource(
@@ -254,7 +325,7 @@ class CloudSourcesActivity : AppCompatActivity() {
                         clientSecret = etSecret.text.toString().trim()
                     )
                 )
-                Toast.makeText(this, "${type.displayName} 凭据已保存", Toast.LENGTH_SHORT).show()
+                Snackbar.make(binding.cloudSourcesRoot, "${type.displayName} 凭据已保存", Snackbar.LENGTH_SHORT).show()
                 renderLists()
             }
             .setNegativeButton("取消", null)

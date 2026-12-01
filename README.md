@@ -1,151 +1,188 @@
 <div align="center">
-  <img src="docs/assets/logo.png" alt="CloudEar Logo" width="140" style="border-radius: 28px;" />
-  <h1>☁️ CloudEar · 小云朵故事机</h1>
-  <p><strong>把抽屉里吃灰的旧安卓手机，变成一台高颜值、无广告、支持本地与主流网盘的专属儿童故事机。</strong></p>
+  <img src="docs/assets/logo.png" alt="TingStory Logo" width="128" />
+  <h1>TingStory · 听听故事</h1>
+  <p><strong>把抽屉里的闲置安卓旧手机，变成一台纸本温感、无广告、支持本地与主流网盘的专属儿童故事机。</strong></p>
 
   <p>
-    <a href="https://github.com/tab16360/CloudEar/releases/latest"><img src="https://img.shields.io/badge/Download-APK%20Release-FF8A4C?logo=android&logoColor=white" alt="Download APK" /></a>
-    <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white" alt="Android 8.0+" /></a>
-    <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-1.9-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 1.9" /></a>
-    <a href="https://developer.android.com/media/media3"><img src="https://img.shields.io/badge/Media3-ExoPlayer%201.2-FF8A4C" alt="Media3" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License" /></a>
+    <strong>简体中文</strong> · <a href="README.en.md">English</a>
+  </p>
+
+  <p>
+    <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-233656?logo=android&logoColor=white" alt="Android 8.0+" /></a>
+    <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-1.9-4A73A8?logo=kotlin&logoColor=white" alt="Kotlin 1.9" /></a>
+    <a href="https://developer.android.com/media/media3"><img src="https://img.shields.io/badge/Media3-ExoPlayer%201.2-E6AD42?labelColor=233656" alt="Media3 ExoPlayer" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-7A6A53.svg" alt="MIT License" /></a>
   </p>
 </div>
 
 ---
 
-## 📖 背景故事（Origin Story）
+## 📖 项目简介
 
-几乎每个家庭的抽屉里，都躺着一两台退役的旧安卓手机——屏幕完好、电池还能撑一整天、扬声器清晰，只是跑不动如今臃肿的日常 App 了。
+很多家庭的抽屉里都有一台退役的旧安卓手机——屏幕完好、续航尚可、扬声器清晰，只是跑不动如今臃肿的日常应用。
 
-与此同时，家里的孩子每天睡前都想听故事（《西游记》《童话故事》《儿歌》《成语故事》……），而家长手里往往已经在本地或各大网盘存了大量优质的早教音频。可真要给孩子听故事时，总会遇到三个难题：
+**TingStory（听听故事）** 把「儿童专属桌面」与「故事音频播放器」合二为一：旧手机开机即进入护眼暖棉纸书架，没有广告弹窗、没有无关 App，同时完整保留电源键正常息屏与锁屏控制体验。孩子可以自由挑选本地或家庭网盘里的有声故事，家长也能通过长按家长锁，放心管控每日收听时长、夜间休息时段与儿童听力音量上限。
 
-1. **买专用实体故事机**：动辄几百元，内容生态封闭、常需额外开通会员，往里面导自己存的 MP3 更是麻烦；
-2. **直接把普通手机给孩子**：孩子很容易误点短视频、浏览器、系统设置或各种广告弹窗；
-3. **用现有 Kiosk 锁机 + 通用播放器拼凑**：不仅界面冰冷难看、不符合儿童审美，强锁定模式还经常导致**无法按电源键正常锁屏**，也没有顺手的儿童使用时长控制。
-
-于是，**CloudEar（小云朵故事机）** 诞生了——最初在一台 2016 年发布、运行 Android 8.0 的老旧 **华为 P9** 上完整跑通并日常服役。我们把「儿童桌面」与「故事播放器」合二为一：**旧手机开机就是柔和护眼的暖色绘本故事机**，没有广告、没有无关应用，既能让孩子自由选听本地和云端网盘里的故事，又让家长能够安心控制每天的听故事时长、夜间休息时间与最大音量。
-
-> **让旧手机重新发光，给孩子一朵装满童年故事的温柔小云朵。**
+> TingStory 基于开源项目 [CloudEar](https://github.com/tab16360/CloudEar)（MIT）演进而来，全面重构了纸本绘本视觉体系、布面精装封面生成规则与物理弹簧动效，并补充了「宝贝最爱」收藏、二级合集书架、深色模式、横屏播放器与缓存清理等完整能力。
 
 ---
 
-## 📱 真机实拍预览
+## 📱 界面预览
 
-| 儿童故事机首页 | 故事剧集列表 | 绘本风沉浸播放器 |
+### 核心听书体验（小米真机实拍）
+
+| 故事书架首页 | 二级合集书架 | 专辑剧集与迷你播放器 | 全屏绘本播放器 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01_home.png" width="210" alt="故事书架首页" /> | <img src="docs/screenshots/02_collection.png" width="210" alt="二级合集书架" /> | <img src="docs/screenshots/03_album.png" width="210" alt="专辑剧集列表" /> | <img src="docs/screenshots/04_player.png" width="210" alt="全屏播放器" /> |
+
+### 家长守护与网盘管理
+
+| 家长控制中心 | 网盘故事源管理 | 晚安 / 到时休息页 |
 | :---: | :---: | :---: |
-| ![儿童首页](docs/screenshots/01_home.png) | ![剧集列表](docs/screenshots/02_album.png) | ![播放器](docs/screenshots/03_player.png) |
-
-| 家长控制中心 | 网盘故事源管理 |
-| :---: | :---: |
-| ![家长控制中心](docs/screenshots/04_parent_control.png) | ![网盘管理](docs/screenshots/05_cloud_sources.png) |
+| <img src="docs/screenshots/05_parent_control.png" width="220" alt="家长控制中心" /> | <img src="docs/screenshots/06_cloud_sources.png" width="220" alt="网盘故事源管理" /> | <img src="docs/screenshots/07_rest_mode.png" width="220" alt="晚安休息页" /> |
 
 ---
 
-## 🌟 核心功能
+## 🌟 核心特性
 
-### 1. 桌面即故事机（暖色绘本风 Launcher）
-- **护眼大卡片设计**：奶油暖白底色 + 马卡龙渐变大卡片，大号汉字与童趣图标，小朋友一看就懂、不易误触。
-- **自动扫描本地故事**：自动读取 `/sdcard/Music/Stories/` 下各子文件夹，自然数字排序（`001` → `146`），自动清洗文件名重复编号，新增文件夹即自动生成新卡片。
-- **继续收听大横幅**：首页顶部展示上次听到的剧集与位置，一点即续播。
-- **防误退出且可正常锁屏**：设为默认 Home 桌面并拦截首页返回键，同时**完全保留电源键正常锁屏与熄屏播放体验**。
+### 1. 纸本绘本视觉与布面精装封面
+- **低刺激护眼配色**：以 85% 暖棉纸底色（`#F6F3EC`）为主，搭配 10% 暮夜靛蓝（`#233656`）和 5% 暖月琥珀金（`#E6AD42`），并内置完整夜间深色主题（`values-night`）与横屏播放器布局。
+- **零违和布面精装封面系统**：针对网盘/本地故事往往缺少封面或图文不搭的问题，按书名哈希确定性映射 6 套低饱和布艺色调与中性线性书徽，带书脊压痕与书票细框；二级合集自动展示「书页叠层」视觉暗示；若本地文件夹内放有 `cover.jpg` / `cover.png` / `cover.webp` / `folder.jpg`，则自动优先显示实图封面。
 
-### 2. Media3 (ExoPlayer) 熄屏连播与边播边缓存
-- **熄屏后台自动连播**：基于前台服务 + `MediaSession` + `WakeLock`，按电源键锁屏熄屏后依然稳定自动连播下一集，锁屏界面可直接切集/暂停。
-- **断点记忆**：每 3 秒自动持久化播放进度，专辑卡片自动统计已听集数。
-- **睡眠定时关闭**：支持「不定时 / 播完本集 / 15 / 30 / 45 / 60 分钟」，播放器顶部实时显示倒计时。
-- **512MB 边播边缓存（`SimpleCache`）**：云端网盘音频边听边缓存到本地，听过的故事即使之后断网也能离线播放。
-- **倍速与循环**：支持 `0.8x / 1.0x / 1.2x / 1.5x` 倍速，以及顺序连播 / 单集循环切换。
+### 2. 物理弹簧微动效（`MotionKit`）
+- **解析式阻尼弹簧引擎**：内置 `snap` / `glide` / `flow` / `pop` 四档弹簧曲线，全部走 GPU 合成属性（位移动画、缩放、透明度、投影高度），并完整遵循系统「减少动画」无障碍设置。
+- **有温度的手感细节**：播放时精装封面轻盈浮起、暂停时柔和落回；切集伴随方向位移动画；点击红心触发弹性回弹与触觉反馈；家长页 12 格时长条交错点亮并配合数字滚动。
 
-### 3. 内置家长控制中心
-- **防误触家长锁**：首页右上角小锁图标需**长按**并输入家长 PIN 码进入（初始默认 `1234`，可在后台修改）。
-- **每日使用时长限制**：支持设定每日上限（30 / 60 / 90 / 120 分钟），支持一键临时加时（+15 / +30 分钟）与今日清零；到时自动暂停并弹出「小耳朵要休息啦 🌙」全屏温柔休息页。
-- **夜间禁听时段**：自定义起止时间（如 `21:30 - 07:00`），到点自动休息。
-- **儿童听力音量上限保护**：实时监控并限制最大媒体音量（30%–100%），保护孩子听力。
-- **随时切回普通手机**：家长后台提供一键退出儿童桌面入口，绝不锁死手机。
+### 3. 孩子上手就会的书架交互
+- **「宝贝最爱」置顶专辑**：播放器内一键红心收藏（误取消支持 Undo 撤销），首页第一格自动置顶展示。
+- **二级合集书架**：支持「大合集 → 子专辑 → 剧集」两层结构，合集页顶部自动记住上次收听的子专辑，一键接着听。
+- **防误退出且保留正常锁屏**：设为默认 Home 桌面并拦截首页返回键，但**绝不拦截电源键息屏**，睡前锁屏继续播。
 
-### 4. 主流网盘与私有云挂载
-- **夸克网盘**：内置网页登录自动提取 Cookie（同时支持手动粘贴 Cookie），一键挂载任意故事文件夹到儿童桌面。
-- **百度网盘**：支持内置登录 Cookie 直连与官方开放平台 `AccessToken` 双模式。
-- **标准 WebDAV**：支持坚果云、群晖 / 飞牛 / 极空间 NAS，以及通过 **AList / OpenList** 聚合挂载阿里云盘、115、天翼云盘、OneDrive 等 30+ 网盘。
-- **阿里云盘（API）**：已预留官方开放平台凭据配置入口。
+### 4. Media3 (ExoPlayer) 息屏连播与离线缓存
+- **后台稳播**：基于前台服务 + `MediaSession` + `WakeLock`，息屏后稳定自动连播下一集，锁屏界面可直接切集与暂停。
+- **完整听书工具栏**：每 3 秒自动持久化播放断点，支持 `0.8x / 1.0x / 1.2x / 1.5x` 倍速、自动连播 / 单集循环、睡眠定时（播完本集 / 15 / 30 / 45 / 60 分钟）与剧集目录抽屉。
+- **512MB 边播边缓存（`SimpleCache`）**：云端网盘故事听过即可离线复播，家长后台可实时查看缓存占用并一键清理。
+
+### 5. 家长控制中心
+- **防误触长按入口**：点击首页右上角小锁会弹出贴合锁图标的温柔提示气泡，仅**长按**并输入家长 PIN 码（初始默认 `1234`，可在后台修改）方可进入。
+- **每日收听时长**：12 格暖金进度条直观展示已听进度，支持设定 30 / 60 / 90 / 120 分钟每日上限、临时加时（+15 / +30 分钟，支持撤销）与今日清零；到时自动暂停并进入柔和晚安休息页。
+- **夜间禁听时段 & 听力保护**：自定义夜间休息起止时间；实时限制最大媒体音量（30%–100%）保护孩子听力。
+- **随时切回原厂手机**：家长后台提供「打开系统设置」与「退出儿童桌面」入口，不锁死设备。
+
+### 6. 本地存储与主流网盘挂载
+- **本地扫描**：自动读取 `/sdcard/Music/Stories/` 下的一级与二级目录（支持 MP3 / M4A / FLAC / WAV 等格式），自然数字排序并自动清洗冗余编号。
+- **夸克网盘**：内置桌面版 WebView 登录自动提取 Cookie（同时支持手动粘贴 Cookie），浏览并一键挂载任意文件夹。
+- **百度网盘**：支持内置网页登录 Cookie 直连与官方开放平台 `AccessToken` 双模式。
+- **标准 WebDAV**：支持群晖 / 飞牛 / 极空间 NAS、坚果云，以及通过 **AList / OpenList** 聚合挂载 30+ 网盘。
+- **阿里云盘（API）**：预留官方开放平台凭据配置入口。
 
 ---
 
 ## 🚀 快速开始
 
 ### 1. 环境要求
-- **设备**：任意闲置 Android 8.0+ (API 26 及以上) 旧手机或平板
-- **编译**：JDK 17 / 21、Android SDK (Compile SDK 34)
+- **旧手机 / 平板**：Android 8.0 及以上（API 26+）
+- **本地编译**：JDK 17、Android SDK（Compile SDK 34）
 
-### 2. 编译 APK
+### 2. 编译 Debug APK
 ```bash
-git clone https://github.com/tab16360/CloudEar.git
-cd CloudEar
+git clone https://github.com/hujunalex1/ting-story.git
+cd ting-story
 
-# 指向你的本地 Android SDK 路径（或配置 ANDROID_HOME 环境变量）
+# 配置本机 Android SDK 路径（或提前设置 ANDROID_HOME 环境变量）
 echo "sdk.dir=/path/to/your/android-sdk" > local.properties
 
-# 一键编译 Debug APK
+# 编译安装包
 ./gradlew assembleDebug
 ```
-编译产物位于：`app/build/outputs/apk/debug/app-debug.apk`
+编译产物路径：`app/build/outputs/apk/debug/app-debug.apk`
 
 ### 3. 将旧手机改造成儿童故事机
-通过 USB 连接旧手机（开启开发者选项与 USB 调试）：
+使用数据线连接旧手机（开启「开发者选项」与「USB 调试」）：
 ```bash
-# 1. 安装并自动授予存储权限
+# 1. 安装并自动授予读写存储权限
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 
-# 2. 设为默认主屏幕桌面（开机即进入小云朵故事机）
+# 2. 设为默认主屏幕桌面（开机即进入「听听故事」）
 adb shell cmd package set-home-activity com.storybox.launcher/.MainActivity
 
-# 3. （推荐）加入电池优化白名单，防止系统后台杀掉熄屏播放服务
+# 3. （推荐）加入电池优化白名单，避免息屏连播被系统回收
 adb shell dumpsys deviceidle whitelist +com.storybox.launcher
 ```
 
 ### 4. 导入本地故事
-将 MP3 / M4A / FLAC / WAV 按文件夹放入手机内部存储即可：
+将音频按文件夹放进手机 `/sdcard/Music/Stories/` 即可，支持**一级专辑**、**二级合集**以及可选的自定义封面图：
 ```text
 /sdcard/Music/Stories/
-├── 西游记/
+├── 西游记/                          # 一级专辑
+│   ├── cover.jpg                    # 可选：自定义封面图（jpg/png/webp）
 │   ├── 001 大闹天宫1.mp3
 │   └── 002 大闹天宫2.mp3
-├── 睡前故事/
-├── 童话故事/
-└── 儿歌/
+└── 经典绘本合集/                     # 二级合集（首页带叠页书边标识）
+    ├── 安徒生童话/
+    │   ├── 01 丑小鸭.mp3
+    │   └── 02 卖火柴的小女孩.mp3
+    └── 格林童话/
+        └── 01 小红帽.mp3
 ```
 
 ### 5. 挂载网盘故事
-1. 在首页右上角 **长按小锁 🔒**，输入默认密码 **`1234`** 进入家长控制中心（建议首次进入后修改 PIN）。
-2. 点击 **「管理网盘与挂载云端故事」**。
-3. 选择 **夸克网盘 / 百度网盘 / WebDAV** 登录或填入地址。
-4. 浏览并进入目标故事文件夹，点击顶部 **「✓ 将当前文件夹挂载为儿童故事卡片」** 即可。
+1. 在首页右上角 **长按锁图标**，输入默认家长密码 **`1234`**（建议首次进入后及时修改）。
+2. 进入 **「网盘与云端故事源」**，添加夸克网盘 / 百度网盘 / WebDAV 账号。
+3. 进入目标故事目录，点击底部 **「挂载当前文件夹到儿童桌面」** 即可出现在首页书架。
 
 ### 6. 恢复普通手机
-- **手机端**：长按右上角小锁 → 输入家长 PIN → 点击底部 **「退出儿童桌面」** 切回原厂桌面。
-- **ADB 恢复**（以华为手机为例）：
+- **手机端**：长按首页锁图标 → 输入 PIN → 点击底部 **「退出儿童桌面」**，在系统默认桌面设置中切回原厂桌面。
+- **ADB 命令行**（示例，不同品牌原厂桌面包名不同）：
   ```bash
-  adb shell cmd package set-home-activity com.huawei.android.launcher/.unihome.UniHomeLauncher
+  adb shell cmd package set-home-activity com.miui.home/.launcher.Launcher
   ```
 
 ---
 
-## 🗺️ Roadmap
+## 🗂️ 目录结构
+
+```text
+app/src/main/java/com/storybox/launcher/
+├── MainActivity.kt              # 儿童故事书架首页、休息页遮罩与长按锁入口
+├── CollectionActivity.kt        # 二级合集书架与子专辑续播
+├── AlbumActivity.kt             # 专辑剧集列表与底部迷你播放器
+├── PlayerActivity.kt            # 全屏绘本播放器（竖屏/横屏、目录抽屉、收藏/定时）
+├── ParentControlActivity.kt     # 家长控制中心（时长、宵禁、音量保护、缓存清理）
+├── StoryBoxApp.kt               # 全局 Application 与 Media3 SimpleCache 管理
+├── cloud/                       # 夸克 / 百度 / WebDAV / 阿里云盘适配与目录浏览器
+├── data/                        # 本地扫描、云盘数据合并、收藏与进度持久化
+├── model/                       # 专辑、剧集与网盘挂载数据模型
+├── service/                     # 前台播放服务（ExoPlayer + MediaSession + WakeLock）
+└── ui/                          # ClothBookStyle / ClothBookBinder、MotionKit 物理弹簧引擎
+```
+
+---
+
+## 🛠️ 技术栈
+
+- **语言与界面**：Kotlin 1.9、AndroidX ViewBinding、Material Components 3、ConstraintLayout、RecyclerView
+- **音频与离线缓存**：AndroidX Media3 (`media3-exoplayer` / `media3-datasource-okhttp` 1.2.1)、`SimpleCache`（512MB）
+- **网络与异步**：OkHttp 4.12、Gson、Kotlin Coroutines
+
+---
+
+## 🗺️ 后续计划（Roadmap）
 
 - [ ] 阿里云盘官方开放平台 OAuth2 扫码直连
-- [ ] 云端整套专辑「一键离线预缓存」与缓存空间管理
-- [ ] 夜间护眼暗色主题（跟随日落 / 一键切换）
-- [ ] 自定义专辑封面图支持（读取 `cover.jpg` / 内嵌 ID3 封面）
+- [ ] 云端整套专辑「一键离线预缓存」进度管理
+- [ ] 读取音频内嵌 ID3 专辑封面与多孩子档案切换
+- [ ] GitHub Actions 自动打包签名 Release APK
 
 ---
 
 ## ⚖️ 免责声明
 
-**CloudEar（小云朵故事机）** 是一款纯本地及个人私有云 / 网盘音频播放器工具，不内置、不提供、不分发任何音频或第三方版权资源。所有音频均来源于用户自有本地文件或个人网盘，请遵守相关法律法规与版权规定。
+**TingStory（听听故事）** 是一款纯本地及个人私有云 / 网盘音频播放工具，**不内置、不提供、不分发任何音频或第三方版权资源**。所有故事音频均由用户自行准备或来自个人网盘，请遵守当地法律法规与版权规定。
 
 ---
 
-## 📄 开源协议
+## 🙏 致谢与开源协议
 
-本项目基于 [MIT License](LICENSE) 开源。
+- 感谢开源项目 [CloudEar](https://github.com/tab16360/CloudEar) 奠定了扎实的儿童故事机桌面与网盘挂载基础架构。
+- 本项目遵循 [MIT License](LICENSE) 开源，欢迎 Fork、提 Issue 或提交 PR。

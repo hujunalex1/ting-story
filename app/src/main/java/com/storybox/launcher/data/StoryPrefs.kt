@@ -2,6 +2,8 @@ package com.storybox.launcher.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -10,6 +12,7 @@ import java.util.Locale
 class StoryPrefs(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("storybox_prefs", Context.MODE_PRIVATE)
+    private val gson = Gson()
 
     // --- Parent PIN (default: 1234, please change in Parent Control) ---
     var parentPin: String
@@ -166,6 +169,36 @@ class StoryPrefs(context: Context) {
     var repeatOne: Boolean
         get() = prefs.getBoolean("repeat_one", false)
         set(value) = prefs.edit().putBoolean("repeat_one", value).apply()
+
+    // --- 宝贝最爱收藏列表（按收藏倒序持久化） ---
+    fun getFavoriteTrackPaths(): List<String> {
+        val json = prefs.getString("favorite_tracks_json", null) ?: return emptyList()
+        return try {
+            val type = object : TypeToken<List<String>>() {}.type
+            val raw: List<String>? = gson.fromJson(json, type)
+            raw?.filterNotNull().orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun isFavoriteTrack(filePath: String): Boolean =
+        getFavoriteTrackPaths().contains(filePath)
+
+    fun setFavoriteTrack(filePath: String, favorite: Boolean) {
+        val list = getFavoriteTrackPaths().toMutableList()
+        list.remove(filePath)
+        if (favorite) {
+            list.add(0, filePath)
+        }
+        prefs.edit().putString("favorite_tracks_json", gson.toJson(list)).apply()
+    }
+
+    fun toggleFavoriteTrack(filePath: String): Boolean {
+        val next = !isFavoriteTrack(filePath)
+        setFavoriteTrack(filePath, next)
+        return next
+    }
 
     private fun todayDateStr(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())

@@ -1,36 +1,71 @@
 package com.storybox.launcher.data
 
-import android.graphics.Color
 import android.os.Environment
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
+import com.storybox.launcher.R
 import com.storybox.launcher.cloud.CloudStore
 import com.storybox.launcher.model.SourceType
 import com.storybox.launcher.model.StoryAlbum
 import com.storybox.launcher.model.StoryTrack
+import com.storybox.launcher.ui.ClothBookStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import kotlin.math.abs
 
 object StoryRepository {
+
+    const val FAVORITES_ALBUM_PATH = "storybox://favorites"
 
     val STORIES_ROOT: File
         get() = File(Environment.getExternalStorageDirectory(), "Music/Stories")
 
     private val AUDIO_EXTS = setOf("mp3", "m4a", "wav", "ogg", "flac", "aac")
+    private val COVER_FILE_NAMES = listOf("cover.jpg", "cover.jpeg", "cover.png", "cover.webp", "folder.jpg", "folder.png")
 
-    // 柔和护眼马卡龙绘本配色板 (startColor, endColor, accentColor)
-    private val PALETTE = listOf(
-        Triple(Color.parseColor("#FFE4C8"), Color.parseColor("#FFD0A8"), Color.parseColor("#E67E22")), // 暖杏橙
-        Triple(Color.parseColor("#FFDCE5"), Color.parseColor("#FFC2D4"), Color.parseColor("#E85D75")), // 蜜桃粉
-        Triple(Color.parseColor("#D8F3DC"), Color.parseColor("#B7E4C7"), Color.parseColor("#2D9A62")), // 薄荷绿
-        Triple(Color.parseColor("#D6ECFF"), Color.parseColor("#B8DEFF"), Color.parseColor("#3B82F6")), // 天空蓝
-        Triple(Color.parseColor("#EDE0FF"), Color.parseColor("#D8C2FF"), Color.parseColor("#7C5CFA")), // 香芋紫
-        Triple(Color.parseColor("#FFF2B2"), Color.parseColor("#FFE580"), Color.parseColor("#D98A00"))  // 奶酪黄
+    private fun findLocalCoverFile(dir: File): String? {
+        for (candidate in COVER_FILE_NAMES) {
+            val f = File(dir, candidate)
+            if (f.isFile && f.length() > 100L) return f.absolutePath
+        }
+        return null
+    }
+
+    data class CoverStyle(
+        @DrawableRes val artResId: Int,
+        @ColorRes val startColorRes: Int,
+        @ColorRes val endColorRes: Int,
+        @ColorRes val accentColorRes: Int
     )
+
+    @Volatile
+    private var cachedAlbums: List<StoryAlbum> = emptyList()
+
+    fun getCachedAlbums(): List<StoryAlbum> = cachedAlbums
+
+    fun findCachedAlbum(albumPath: String?): StoryAlbum? {
+        if (albumPath.isNullOrEmpty()) return null
+        for (album in cachedAlbums) {
+            if (album.dirPath == albumPath) return album
+            if (album.subAlbums.isNotEmpty()) {
+                album.subAlbums.firstOrNull { it.dirPath == albumPath }?.let { return it }
+            }
+        }
+        return null
+    }
+
+    suspend fun scanAlbumsAsync(prefs: StoryPrefs, cloudStore: CloudStore? = null): List<StoryAlbum> =
+        withContext(Dispatchers.IO) {
+            scanAlbums(prefs, cloudStore)
+        }
 
     fun scanAlbums(prefs: StoryPrefs, cloudStore: CloudStore? = null): List<StoryAlbum> {
         val albums = mutableListOf<StoryAlbum>()
-        var colorIdx = 0
+        var slotIdx = 0
 
-        // 1. 扫描本地存储 /sdcard/Music/Stories/
+        // 1. 扫描本地存储 /sdcard/Music/Stories/（支持单专辑与二级合集目录）
         val root = STORIES_ROOT
         if (root.exists() && root.isDirectory) {
             val dirs = root.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }
@@ -38,47 +73,133 @@ object StoryRepository {
                 ?: emptyList()
 
             dirs.forEach { dir ->
-                val files = dir.listFiles { f ->
-                    f.isFile && !f.name.startsWith(".") &&
-                        AUDIO_EXTS.contains(f.extension.lowercase(Locale.ROOT))
-                }?.sortedWith(NaturalFileComparator) ?: emptyList()
-
+                val files = listAudioFiles(dir)
                 if (files.isNotEmpty()) {
-                    val tracks = files.mapIndexed { tIdx, file ->
-                        val cleanTitle = cleanTrackTitle(file.nameWithoutExtension)
-                        StoryTrack(
-                            id = file.absolutePath,
-                            title = cleanTitle,
-                            filePath = file.absolutePath,
-                            albumName = dir.name,
-                            albumPath = dir.absolutePath,
-                            index = tIdx,
-                            durationMs = prefs.getTrackDuration(file.absolutePath),
-                            sourceType = SourceType.LOCAL
-                        )
-                    }
+                    val tracks = buildLocalTracks(files, dir, prefs)
                     val doneCount = tracks.count { prefs.isTrackCompleted(it.filePath) }
-                    val colors = PALETTE[colorIdx++ % PALETTE.size]
+                    val style = pickCoverStyle(dir.name, slotIdx++)
                     albums.add(
                         StoryAlbum(
                             name = dir.name,
                             dirPath = dir.absolutePath,
                             tracks = tracks,
-                            emoji = pickEmoji(dir.name),
-                            cardColorStart = colors.first,
-                            cardColorEnd = colors.second,
-                            accentColor = colors.third,
+                            artResId = style.artResId,
+                            cardColorStartRes = style.startColorRes,
+                            cardColorEndRes = style.endColorRes,
+                            accentColorRes = style.accentColorRes,
                             completedCount = doneCount,
-                            sourceType = SourceType.LOCAL
+                            sourceType = SourceType.LOCAL,
+                            coverFilePath = findLocalCoverFile(dir)
                         )
                     )
+                } else {
+                    val subDirs = dir.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }
+                        ?.sortedWith(NaturalFileComparator)
+                        ?: emptyList()
+                    val subAlbums = mutableListOf<StoryAlbum>()
+                    var subIdx = 0
+                    subDirs.forEach { subDir ->
+                        val subFiles = listAudioFiles(subDir)
+                        if (subFiles.isNotEmpty()) {
+                            val tracks = buildLocalTracks(subFiles, subDir, prefs)
+                            val doneCount = tracks.count { prefs.isTrackCompleted(it.filePath) }
+                            val subStyle = pickCoverStyle(subDir.name, subIdx++)
+                            subAlbums.add(
+                                StoryAlbum(
+                                    name = subDir.name,
+                                    dirPath = subDir.absolutePath,
+                                    tracks = tracks,
+                                    artResId = subStyle.artResId,
+                                    cardColorStartRes = subStyle.startColorRes,
+                                    cardColorEndRes = subStyle.endColorRes,
+                                    accentColorRes = subStyle.accentColorRes,
+                                    completedCount = doneCount,
+                                    sourceType = SourceType.LOCAL,
+                                    coverFilePath = findLocalCoverFile(subDir)
+                                )
+                            )
+                        }
+                    }
+                    if (subAlbums.isNotEmpty()) {
+                        val style = pickCoverStyle(dir.name, slotIdx++)
+                        albums.add(
+                            StoryAlbum(
+                                name = dir.name,
+                                dirPath = dir.absolutePath,
+                                tracks = emptyList(),
+                                artResId = style.artResId,
+                                cardColorStartRes = style.startColorRes,
+                                cardColorEndRes = style.endColorRes,
+                                accentColorRes = style.accentColorRes,
+                                completedCount = subAlbums.sumOf { it.completedCount },
+                                sourceType = SourceType.LOCAL,
+                                subAlbums = subAlbums,
+                                coverFilePath = findLocalCoverFile(dir)
+                            )
+                        )
+                    }
                 }
             }
         }
 
-        // 2. 合并已挂载的网盘故事专辑（夸克 / WebDAV / 百度 / 阿里）
+        // 2. 合并已挂载的网盘故事专辑与二级合集（夸克 / WebDAV / 百度 / 阿里）
         cloudStore?.getMountedAlbums()?.forEach { mounted ->
-            if (mounted.tracks.isNotEmpty()) {
+            if (mounted.subAlbums.isNotEmpty()) {
+                val collectionKey = "cloud_collection://${mounted.sourceId}/${mounted.remoteFolderId}"
+                val subAlbums = mounted.subAlbums.mapIndexedNotNull { bIdx, book ->
+                    if (book.tracks.isEmpty()) return@mapIndexedNotNull null
+                    val bookKey = "cloud_album://${mounted.sourceId}/${book.remoteFolderId}"
+                    val tracks = book.tracks.mapIndexed { tIdx, ct ->
+                        val trackKey = "cloud://${mounted.sourceId}/${ct.remoteFileId}"
+                        StoryTrack(
+                            id = trackKey,
+                            title = ct.title,
+                            filePath = trackKey,
+                            albumName = book.name,
+                            albumPath = bookKey,
+                            index = tIdx,
+                            durationMs = prefs.getTrackDuration(trackKey),
+                            sourceType = mounted.sourceType,
+                            sourceId = mounted.sourceId,
+                            remoteFileId = ct.remoteFileId
+                        )
+                    }
+                    val doneCount = tracks.count { prefs.isTrackCompleted(it.filePath) }
+                    val subStyle = pickCoverStyle(book.name, bIdx)
+                    StoryAlbum(
+                        name = book.name,
+                        dirPath = bookKey,
+                        tracks = tracks,
+                        artResId = subStyle.artResId,
+                        cardColorStartRes = subStyle.startColorRes,
+                        cardColorEndRes = subStyle.endColorRes,
+                        accentColorRes = subStyle.accentColorRes,
+                        completedCount = doneCount,
+                        sourceType = mounted.sourceType,
+                        sourceId = mounted.sourceId,
+                        remoteFolderId = book.remoteFolderId
+                    )
+                }
+                if (subAlbums.isNotEmpty()) {
+                    val style = pickCoverStyle(mounted.name, slotIdx++)
+                    albums.add(
+                        StoryAlbum(
+                            name = mounted.name,
+                            dirPath = collectionKey,
+                            tracks = emptyList(),
+                            artResId = style.artResId,
+                            cardColorStartRes = style.startColorRes,
+                            cardColorEndRes = style.endColorRes,
+                            accentColorRes = style.accentColorRes,
+                            completedCount = subAlbums.sumOf { it.completedCount },
+                            sourceType = mounted.sourceType,
+                            sourceId = mounted.sourceId,
+                            remoteFolderId = mounted.remoteFolderId,
+                            subAlbums = subAlbums
+                        )
+                    )
+                }
+            } else if (mounted.tracks.isNotEmpty()) {
                 val albumKey = "cloud_album://${mounted.sourceId}/${mounted.remoteFolderId}"
                 val tracks = mounted.tracks.mapIndexed { tIdx, ct ->
                     val trackKey = "cloud://${mounted.sourceId}/${ct.remoteFileId}"
@@ -96,16 +217,16 @@ object StoryRepository {
                     )
                 }
                 val doneCount = tracks.count { prefs.isTrackCompleted(it.filePath) }
-                val colors = PALETTE[colorIdx++ % PALETTE.size]
+                val style = pickCoverStyle(mounted.name, slotIdx++)
                 albums.add(
                     StoryAlbum(
                         name = mounted.name,
                         dirPath = albumKey,
                         tracks = tracks,
-                        emoji = pickEmoji(mounted.name),
-                        cardColorStart = colors.first,
-                        cardColorEnd = colors.second,
-                        accentColor = colors.third,
+                        artResId = style.artResId,
+                        cardColorStartRes = style.startColorRes,
+                        cardColorEndRes = style.endColorRes,
+                        accentColorRes = style.accentColorRes,
                         completedCount = doneCount,
                         sourceType = mounted.sourceType,
                         sourceId = mounted.sourceId,
@@ -115,8 +236,106 @@ object StoryRepository {
             }
         }
 
+        // 3. 汇总「宝贝最爱」虚拟专辑（只要有收藏曲目，自动置顶展示在首页第一位）
+        val favoritePaths = prefs.getFavoriteTrackPaths()
+        if (favoritePaths.isNotEmpty()) {
+            val trackMap = HashMap<String, StoryTrack>()
+            albums.forEach { album ->
+                album.tracks.forEach { trackMap[it.filePath] = it }
+                album.subAlbums.forEach { sub ->
+                    sub.tracks.forEach { trackMap[it.filePath] = it }
+                }
+            }
+            val favTracks = favoritePaths.mapNotNull { path -> trackMap[path] }
+                .mapIndexed { idx, t ->
+                    t.copy(
+                        index = idx,
+                        albumPath = FAVORITES_ALBUM_PATH
+                    )
+                }
+            if (favTracks.isNotEmpty()) {
+                val doneCount = favTracks.count { prefs.isTrackCompleted(it.filePath) }
+                albums.add(
+                    0,
+                    StoryAlbum(
+                        name = "宝贝最爱",
+                        dirPath = FAVORITES_ALBUM_PATH,
+                        tracks = favTracks,
+                        artResId = R.drawable.ic_heart_filled,
+                        cardColorStartRes = R.color.cloth_rose_start,
+                        cardColorEndRes = R.color.cloth_rose_end,
+                        accentColorRes = R.color.cloth_rose_ink,
+                        completedCount = doneCount,
+                        sourceType = SourceType.LOCAL
+                    )
+                )
+            }
+        }
+
+        cachedAlbums = albums
         return albums
     }
+
+    /**
+     * 清洗网盘/本地文件夹的杂乱编号与后缀，让书架封面像真实绘本一样清爽：
+     * - "27[长袜子皮皮]" -> "长袜子皮皮"
+     * - "1爱德华的奇妙之旅.中央人民广播电台" -> "爱德华的奇妙之旅"
+     * - "6帅狗杜明尼克24集" -> "帅狗杜明尼克"
+     * - "当代世界儿童故事257个" -> "当代世界儿童故事"
+     */
+    fun cleanAlbumDisplayName(raw: String): String {
+        var s = raw.trim()
+        // 去掉开头的序号与分隔符（如 "27[...]"、"01_"、"1."、"6 "）
+        s = s.replaceFirst(Regex("^\\d+[\\s._\\-、]*"), "")
+        // 若整个书名被方括号/书名号包裹，去掉外层括号
+        if ((s.startsWith("[") && s.endsWith("]")) ||
+            (s.startsWith("【") && s.endsWith("】")) ||
+            (s.startsWith("《") && s.endsWith("》"))
+        ) {
+            s = s.substring(1, s.length - 1).trim()
+        }
+        // 去掉 ".中央人民广播电台" / ".佚名" 等演播后缀（保留主体书名）
+        val dotIdx = s.indexOf('.')
+        if (dotIdx >= 2) {
+            s = s.substring(0, dotIdx).trim()
+        }
+        // 去掉末尾的 "257个" / "24集" / "60部" 冗余数字标签（底部元数据行已有精确集数）
+        s = s.replaceFirst(Regex("\\d+\\s*[个集部期讲]$"), "").trim()
+        return s.ifEmpty { raw.trim() }
+    }
+
+    fun pickCoverStyle(name: String, @Suppress("UNUSED_PARAMETER") slotIndex: Int = 0): CoverStyle {
+        val p = ClothBookStyle.forAlbumName(name)
+        return CoverStyle(
+            artResId = p.emblemRes,
+            startColorRes = p.startColorRes,
+            endColorRes = p.endColorRes,
+            accentColorRes = p.inkColorRes
+        )
+    }
+
+    @DrawableRes
+    fun pickArtworkRes(name: String): Int = ClothBookStyle.forAlbumName(name).emblemRes
+
+    private fun listAudioFiles(dir: File): List<File> =
+        dir.listFiles { f ->
+            f.isFile && !f.name.startsWith(".") &&
+                AUDIO_EXTS.contains(f.extension.lowercase(Locale.ROOT))
+        }?.sortedWith(NaturalFileComparator) ?: emptyList()
+
+    private fun buildLocalTracks(files: List<File>, dir: File, prefs: StoryPrefs): List<StoryTrack> =
+        files.mapIndexed { tIdx, file ->
+            StoryTrack(
+                id = file.absolutePath,
+                title = cleanTrackTitle(file.nameWithoutExtension),
+                filePath = file.absolutePath,
+                albumName = dir.name,
+                albumPath = dir.absolutePath,
+                index = tIdx,
+                durationMs = prefs.getTrackDuration(file.absolutePath),
+                sourceType = SourceType.LOCAL
+            )
+        }
 
     private fun sortPriority(name: String): Int = when {
         name.contains("西游") -> 0
@@ -125,18 +344,6 @@ object StoryRepository {
         name.contains("儿歌") -> 3
         name.contains("成语") -> 4
         else -> 10
-    }
-
-    private fun pickEmoji(name: String): String = when {
-        name.contains("西游") -> "🐵"
-        name.contains("睡前") || name.contains("晚安") -> "🌙"
-        name.contains("童话") || name.contains("公主") -> "🏰"
-        name.contains("儿歌") || name.contains("音乐") -> "🎵"
-        name.contains("成语") || name.contains("古诗") || name.contains("国学") -> "📜"
-        name.contains("恐龙") || name.contains("动物") -> "🦕"
-        name.contains("科普") || name.contains("宇宙") -> "🚀"
-        name.contains("英语") -> "🔤"
-        else -> "📖"
     }
 
     fun cleanTrackTitle(raw: String): String {

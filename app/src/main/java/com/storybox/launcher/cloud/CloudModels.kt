@@ -32,14 +32,24 @@ data class CachedCloudTrack(
     val sizeBytes: Long = 0L
 )
 
+data class CachedCloudBook(
+    val remoteFolderId: String,
+    val name: String,
+    val tracks: List<CachedCloudTrack> = emptyList()
+)
+
 data class MountedCloudAlbum(
     val id: String,
     val sourceId: String,
     val sourceType: SourceType,
     val name: String,
     val remoteFolderId: String,
-    val tracks: List<CachedCloudTrack> = emptyList()
-)
+    val tracks: List<CachedCloudTrack> = emptyList(),
+    val subAlbums: List<CachedCloudBook> = emptyList()
+) {
+    fun totalTrackCount(): Int =
+        if (subAlbums.isNotEmpty()) subAlbums.sumOf { it.tracks.size } else tracks.size
+}
 
 data class PlayableStream(
     val url: String,

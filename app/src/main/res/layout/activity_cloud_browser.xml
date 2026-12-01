@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cloudBrowserRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cream_bg"
+    android:background="@color/surface_canvas"
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/browserTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -14,16 +17,16 @@
         android:paddingTop="12dp"
         android:paddingBottom="10dp">
 
-        <TextView
+        <ImageButton
             android:id="@+id/btnBrowserBack"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_card_white"
-            android:gravity="center"
-            android:text="←"
-            android:textColor="@color/warm_ink"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_circle_white"
+            android:contentDescription="@string/cd_back"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_back"
+            app:tint="@color/ink_primary" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -38,10 +41,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="夸克网盘"
-                android:textColor="@color/warm_ink"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.CloudEar.TitleLarge" />
 
             <TextView
                 android:id="@+id/tvBrowserPath"
@@ -50,8 +50,7 @@
                 android:ellipsize="start"
                 android:maxLines="1"
                 android:text="/"
-                android:textColor="@color/warm_ink_secondary"
-                android:textSize="12sp" />
+                android:textAppearance="@style/TextAppearance.CloudEar.BodyMedium" />
         </LinearLayout>
     </LinearLayout>
 
@@ -60,14 +59,14 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="12dp">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMountCurrentFolder"
+            style="@style/Widget.CloudEar.Button.Filled"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:text="✓ 将当前文件夹挂载为儿童故事卡片"
-            android:textSize="14sp" />
+            android:layout_height="wrap_content"
+            android:text="@string/cloud_mount_folder" />
     </LinearLayout>
 
     <ProgressBar
@@ -84,8 +83,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="20dp"
-        android:textColor="@color/warm_ink_secondary"
-        android:textSize="14sp"
+        android:textAppearance="@style/TextAppearance.CloudEar.BodyMedium"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -95,6 +93,6 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="20dp" />
+        android:paddingBottom="24dp" />
 
 </LinearLayout>

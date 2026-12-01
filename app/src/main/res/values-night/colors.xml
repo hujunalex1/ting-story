@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Oil UI Dark Palette: Deep Bedtime Twilight Indigo × Moonlit Gold -->
+    <color name="surface_canvas">#121826</color>
+    <color name="surface_container">#1C2538</color>
+    <color name="surface_container_low">#232E45</color>
+    <color name="surface_container_high">#263654</color>
+
+    <color name="ink_primary">#F5F2EB</color>
+    <color name="ink_secondary">#A9B5CC</color>
+    <color name="ink_on_primary">#FAF7F0</color>
+    <color name="ink_on_banner_secondary">#C4D2EA</color>
+
+    <color name="accent_primary">#2C4670</color>
+    <color name="accent_primary_soft">#365485</color>
+    <color name="accent_primary_deep">#1F3254</color>
+
+    <color name="accent_amber">#EDB852</color>
+    <color name="accent_amber_ink">#F2C96B</color>
+    <color name="accent_amber_soft">#332B1C</color>
+    <color name="accent_cloud">#7AA4D9</color>
+    <color name="accent_cloud_soft">#22324D</color>
+
+    <color name="accent_sage">#7AA4D9</color>
+    <color name="accent_sage_soft">#22324D</color>
+    <color name="accent_slate">#8BB2E0</color>
+    <color name="accent_slate_soft">#213047</color>
+    <color name="accent_sand">#D6B57D</color>
+    <color name="accent_sand_soft">#332C20</color>
+    <color name="accent_danger">#E87575</color>
+    <color name="accent_heart_soft">#3A2428</color>
+
+    <color name="outline_subtle">#2B364F</color>
+    <color name="seekbar_track">#323F5C</color>
+    <color name="badge_translucent">#B31C2538</color>
+    <color name="storybox_btn_surface">#FAF7F0</color>
+    <color name="storybox_chip_bg">#28FAF7F0</color>
+    <color name="storybox_track_bg">#33FAF7F0</color>
+    <color name="cloth_stack_edge">#2A354E</color>
+
+    <!-- 6 Harmonized Clothbound Hardcover Book Palettes (Dark) -->
+    <color name="cloth_rose_start">#3E282E</color>
+    <color name="cloth_rose_end">#301F24</color>
+    <color name="cloth_rose_ink">#F2B8BD</color>
+
+    <color name="cloth_indigo_start">#25344E</color>
+    <color name="cloth_indigo_end">#1C283D</color>
+    <color name="cloth_indigo_ink">#C5D8F5</color>
+
+    <color name="cloth_oat_start">#3B3325</color>
+    <color name="cloth_oat_end">#2E271C</color>
+    <color name="cloth_oat_ink">#EFE0BE</color>
+
+    <color name="cloth_apricot_start">#3E2D26</color>
+    <color name="cloth_apricot_end">#30221D</color>
+    <color name="cloth_apricot_ink">#F2C8B6</color>
+
+    <color name="cloth_lavender_start">#302A42</color>
+    <color name="cloth_lavender_end">#252035</color>
+    <color name="cloth_lavender_ink">#D7CCF2</color>
+
+    <color name="cloth_slate_start">#223540</color>
+    <color name="cloth_slate_end">#1A2932</color>
+    <color name="cloth_slate_ink">#C0DDE8</color>
+</resources>

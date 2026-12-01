@@ -23,7 +23,7 @@ object QuarkClient {
         val all = mutableListOf<CloudFileItem>()
         var page = 1
         var hasMore = true
-        while (page <= 5 && hasMore) {
+        while (page <= 20 && hasMore) {
             val url = "https://drive-pc.quark.cn/1/clouddrive/file/sort" +
                 "?pr=ucpro&fr=pc&uc_param_str=&pdir_fid=$fid" +
                 "&_page=$page&_size=100&_fetch_total=1&_fetch_sub_dirs=0" +

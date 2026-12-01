@@ -5,18 +5,22 @@ import android.content.Intent
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.storybox.launcher.StoryBoxApp
 import com.storybox.launcher.databinding.ActivityBaiduLoginBinding
 import com.storybox.launcher.model.SourceType
-import kotlinx.coroutines.CoroutineScope
+import com.storybox.launcher.ui.UiHelpers.applyTactilePress
+import com.storybox.launcher.ui.UiHelpers.dp
+import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,6 +37,9 @@ class BaiduLoginActivity : AppCompatActivity() {
         binding = ActivityBaiduLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupEdgeToEdge(binding.baiduLoginRoot)
+
+        binding.btnBaiduBack.applyTactilePress()
         binding.btnBaiduBack.setOnClickListener { finish() }
         binding.btnBaiduExtract.setOnClickListener { extractAndVerifyCookie() }
         binding.btnBaiduManual.setOnClickListener { showManualDialog() }
@@ -45,21 +52,37 @@ class BaiduLoginActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             userAgentString =
-                "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
         }
         binding.webViewBaidu.webChromeClient = WebChromeClient()
         binding.webViewBaidu.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return false
+                return !url.startsWith("http://") && !url.startsWith("https://")
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 val c = collectBaiduCookies()
                 if (c.contains("BDUSS=")) {
-                    binding.tvBaiduHint.text = "✅ 已检测到百度网盘登录态！请点击右上角「完成导入」"
+                    binding.tvBaiduHint.text = "已检测到百度网盘登录态，请点击右上角「完成导入」"
                 }
             }
         }
         binding.webViewBaidu.loadUrl("https://pan.baidu.com/")
+    }
+
+    override fun onDestroy() {
+        binding.webViewBaidu.stopLoading()
+        binding.webViewBaidu.destroy()
+        super.onDestroy()
     }
 
     private fun collectBaiduCookies(): String {
@@ -85,7 +108,7 @@ class BaiduLoginActivity : AppCompatActivity() {
     private fun extractAndVerifyCookie() {
         val cookie = collectBaiduCookies()
         if (!cookie.contains("BDUSS=")) {
-            Toast.makeText(this, "尚未检测到登录态（BDUSS），请先完成百度账号登录", Toast.LENGTH_LONG).show()
+            Snackbar.make(binding.baiduLoginRoot, "尚未检测到登录态（BDUSS），请先完成百度账号登录", Snackbar.LENGTH_LONG).show()
             return
         }
         verifyAndSave(cookie = cookie, accessToken = "")
@@ -94,25 +117,25 @@ class BaiduLoginActivity : AppCompatActivity() {
     private fun showManualDialog() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(44, 24, 44, 12)
+            setPadding(dp(22), dp(12), dp(22), dp(6))
         }
         val etCookie = EditText(this).apply {
-            hint = "方式A：粘贴百度网盘 Cookie（含 BDUSS 和 STOKEN）"
+            hint = "方式 A：粘贴百度网盘 Cookie（含 BDUSS 和 STOKEN）"
         }
         val etToken = EditText(this).apply {
-            hint = "方式B（可选）：或填入开放平台 AccessToken"
+            hint = "方式 B（可选）：填入开放平台 AccessToken"
         }
         box.addView(etCookie)
         box.addView(etToken)
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("手动导入百度网盘凭据")
             .setView(box)
             .setPositiveButton("验证并导入") { _, _ ->
                 val cookie = etCookie.text.toString().trim()
                 val token = etToken.text.toString().trim()
                 if (cookie.isEmpty() && token.isEmpty()) {
-                    Toast.makeText(this, "请至少填写 Cookie 或 AccessToken", Toast.LENGTH_SHORT).show()
+                    Snackbar.make(binding.baiduLoginRoot, "请至少填写 Cookie 或 AccessToken", Snackbar.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 verifyAndSave(cookie = cookie, accessToken = token)
@@ -122,7 +145,7 @@ class BaiduLoginActivity : AppCompatActivity() {
     }
 
     private fun verifyAndSave(cookie: String, accessToken: String) {
-        binding.tvBaiduHint.text = "⏳ 正在验证百度网盘连接..."
+        binding.tvBaiduHint.text = "正在验证百度网盘连接…"
         val cfg = CloudSourceConfig(
             id = UUID.randomUUID().toString(),
             type = SourceType.BAIDU,
@@ -130,21 +153,20 @@ class BaiduLoginActivity : AppCompatActivity() {
             cookie = cookie,
             accessToken = accessToken
         )
-        CoroutineScope(Dispatchers.Main).launch {
+        lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     BaiduPanClient.listFolder(cfg, "/")
                 }
                 cloudStore.saveSource(cfg)
-                Toast.makeText(this@BaiduLoginActivity, "✅ 百度网盘绑定成功！", Toast.LENGTH_SHORT).show()
                 startActivity(
                     Intent(this@BaiduLoginActivity, CloudBrowserActivity::class.java)
                         .putExtra("source_id", cfg.id)
                 )
                 finish()
             } catch (e: Exception) {
-                binding.tvBaiduHint.text = "❌ 验证失败：${e.message}"
-                Toast.makeText(this@BaiduLoginActivity, e.message ?: "验证失败", Toast.LENGTH_LONG).show()
+                binding.tvBaiduHint.text = "验证失败：${e.message}"
+                Snackbar.make(binding.baiduLoginRoot, e.message ?: "验证失败", Snackbar.LENGTH_LONG).show()
             }
         }
     }

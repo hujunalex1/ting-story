@@ -2,7 +2,15 @@ package com.storybox.launcher.cloud
 
 import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.model.SourceType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 object CloudManager {
 
@@ -45,6 +53,67 @@ object CloudManager {
                     sizeBytes = item.sizeBytes
                 )
             }
+    }
+
+    fun extractSubFolders(items: List<CloudFileItem>): List<CloudFileItem> {
+        return items
+            .filter { it.isFolder && !it.name.startsWith(".") }
+            .sortedWith(NaturalNameComparator)
+    }
+
+    suspend fun scanCollectionBooks(
+        config: CloudSourceConfig,
+        folders: List<CloudFileItem>,
+        onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
+    ): List<CachedCloudBook> = coroutineScope {
+        val sortedFolders = folders.sortedWith(NaturalNameComparator)
+        val total = sortedFolders.size
+        val completed = AtomicInteger(0)
+        val gate = Semaphore(4)
+
+        val results = sortedFolders.map { folder ->
+            async(Dispatchers.IO) {
+                gate.withPermit {
+                    val book = try {
+                        val children = listFolder(config, folder.id)
+                        val tracks = extractAudioTracks(children)
+                        if (tracks.isNotEmpty()) {
+                            CachedCloudBook(
+                                remoteFolderId = folder.id,
+                                name = folder.name,
+                                tracks = tracks
+                            )
+                        } else {
+                            // 若子目录内还套了一层子目录，合并其下一层音频
+                            val subDirs = extractSubFolders(children)
+                            val nestedTracks = mutableListOf<CachedCloudTrack>()
+                            for (sub in subDirs) {
+                                val subChildren = listFolder(config, sub.id)
+                                nestedTracks.addAll(extractAudioTracks(subChildren))
+                            }
+                            if (nestedTracks.isNotEmpty()) {
+                                CachedCloudBook(
+                                    remoteFolderId = folder.id,
+                                    name = folder.name,
+                                    tracks = nestedTracks
+                                )
+                            } else {
+                                null
+                            }
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val doneCount = completed.incrementAndGet()
+                    withContext(Dispatchers.Main) {
+                        onProgress(doneCount, total)
+                    }
+                    book
+                }
+            }
+        }.awaitAll()
+
+        results.filterNotNull()
     }
 
     private object NaturalNameComparator : Comparator<CloudFileItem> {

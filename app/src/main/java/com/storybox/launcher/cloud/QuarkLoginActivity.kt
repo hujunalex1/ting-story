@@ -5,17 +5,21 @@ import android.content.Intent
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.storybox.launcher.StoryBoxApp
 import com.storybox.launcher.databinding.ActivityQuarkLoginBinding
 import com.storybox.launcher.model.SourceType
-import kotlinx.coroutines.CoroutineScope
+import com.storybox.launcher.ui.UiHelpers.applyTactilePress
+import com.storybox.launcher.ui.UiHelpers.dp
+import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +36,9 @@ class QuarkLoginActivity : AppCompatActivity() {
         binding = ActivityQuarkLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupEdgeToEdge(binding.quarkLoginRoot)
+
+        binding.btnQuarkBack.applyTactilePress()
         binding.btnQuarkBack.setOnClickListener { finish() }
         binding.btnExtractCookie.setOnClickListener { extractAndVerifyCookie() }
         binding.btnManualCookie.setOnClickListener { showManualCookieDialog() }
@@ -44,21 +51,50 @@ class QuarkLoginActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            // 夸克识别移动端 UA 会强制跳转「立即下载」落地页，伪装桌面端浏览器才能进入网页登录
             userAgentString =
-                "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36"
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
         }
         binding.webViewQuark.webChromeClient = WebChromeClient()
         binding.webViewQuark.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return false
+                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    return true
+                }
+                return false
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                val c = collectQuarkCookies()
-                if (c.contains("__pus=") || c.contains("__puus=")) {
-                    binding.tvQuarkHint.text = "✅ 已检测到夸克登录态！请点击右上角「完成导入」"
-                }
+                checkQuarkLoginState()
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                checkQuarkLoginState()
             }
         }
         binding.webViewQuark.loadUrl("https://pan.quark.cn/")
+    }
+
+    override fun onDestroy() {
+        binding.webViewQuark.stopLoading()
+        binding.webViewQuark.destroy()
+        super.onDestroy()
+    }
+
+    private fun checkQuarkLoginState() {
+        val c = collectQuarkCookies()
+        if (c.contains("__pus=") || c.contains("__puus=")) {
+            binding.tvQuarkHint.text = "已检测到夸克登录态，请点击右上角「完成导入」"
+        }
     }
 
     private fun collectQuarkCookies(): String {
@@ -84,7 +120,7 @@ class QuarkLoginActivity : AppCompatActivity() {
     private fun extractAndVerifyCookie() {
         val cookie = collectQuarkCookies()
         if (cookie.isBlank()) {
-            Toast.makeText(this, "暂未检测到夸克登录 Cookie，请先完成登录", Toast.LENGTH_SHORT).show()
+            Snackbar.make(binding.quarkLoginRoot, "暂未检测到夸克登录 Cookie，请先完成登录", Snackbar.LENGTH_SHORT).show()
             return
         }
         verifyAndSaveCookie(cookie)
@@ -93,9 +129,9 @@ class QuarkLoginActivity : AppCompatActivity() {
     private fun showManualCookieDialog() {
         val et = EditText(this).apply {
             hint = "粘贴从浏览器复制的夸克 Cookie（含 __pus / __puus）"
-            setPadding(40, 28, 40, 28)
+            setPadding(dp(20), dp(14), dp(20), dp(14))
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("手动导入夸克 Cookie")
             .setView(et)
             .setPositiveButton("验证并导入") { _, _ ->
@@ -107,8 +143,8 @@ class QuarkLoginActivity : AppCompatActivity() {
     }
 
     private fun verifyAndSaveCookie(cookie: String) {
-        binding.tvQuarkHint.text = "⏳ 正在验证夸克网盘连接..."
-        CoroutineScope(Dispatchers.Main).launch {
+        binding.tvQuarkHint.text = "正在验证夸克网盘连接…"
+        lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     QuarkClient.listFolder(cookie, "0")
@@ -120,15 +156,14 @@ class QuarkLoginActivity : AppCompatActivity() {
                     cookie = cookie
                 )
                 cloudStore.saveSource(cfg)
-                Toast.makeText(this@QuarkLoginActivity, "✅ 夸克网盘绑定成功！", Toast.LENGTH_SHORT).show()
                 startActivity(
                     Intent(this@QuarkLoginActivity, CloudBrowserActivity::class.java)
                         .putExtra("source_id", cfg.id)
                 )
                 finish()
             } catch (e: Exception) {
-                binding.tvQuarkHint.text = "❌ 验证失败：${e.message}"
-                Toast.makeText(this@QuarkLoginActivity, e.message ?: "验证失败", Toast.LENGTH_LONG).show()
+                binding.tvQuarkHint.text = "验证失败：${e.message}"
+                Snackbar.make(binding.quarkLoginRoot, e.message ?: "验证失败", Snackbar.LENGTH_LONG).show()
             }
         }
     }

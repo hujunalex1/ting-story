@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.IBinder
@@ -12,29 +11,47 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
 import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.databinding.ActivityAlbumBinding
 import com.storybox.launcher.databinding.ItemTrackRowBinding
 import com.storybox.launcher.model.StoryAlbum
 import com.storybox.launcher.model.StoryTrack
 import com.storybox.launcher.service.StoryPlaybackService
+import com.storybox.launcher.ui.ClothBookBinder
+import com.storybox.launcher.ui.ClothBookStyle
+import com.storybox.launcher.ui.MotionKit
+import com.storybox.launcher.ui.UiHelpers.applyTactilePress
+import com.storybox.launcher.ui.UiHelpers.dp
+import com.storybox.launcher.ui.UiHelpers.formatDurationMs
+import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
+import kotlinx.coroutines.launch
 
 class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
     private lateinit var binding: ActivityAlbumBinding
     private val prefs by lazy { StoryBoxApp.instance.prefs }
     private var album: StoryAlbum? = null
+    private lateinit var trackAdapter: TrackAdapter
     private var playbackService: StoryPlaybackService? = null
     private var bound = false
+    private var hasPlayedEntrance = false
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as StoryPlaybackService.LocalBinder
             playbackService = binder.getService().also { it.addListener(this@AlbumActivity) }
             bound = true
-            refreshList()
+            syncPlaybackUi()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -48,27 +65,44 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         binding = ActivityAlbumBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupEdgeToEdge(binding.albumRoot, binding.albumHeader, binding.rvTracks)
+        val miniMarginBottom = dp(12)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.miniPlayerBar) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = miniMarginBottom + nav.bottom
+            }
+            insets
+        }
+
+        binding.btnBack.applyTactilePress()
         binding.btnBack.setOnClickListener { finish() }
         binding.rvTracks.layoutManager = LinearLayoutManager(this)
 
+        trackAdapter = TrackAdapter { idx ->
+            album?.let { playIndex(it, idx, resume = true) }
+        }
+        binding.rvTracks.adapter = trackAdapter
+
+        binding.btnPlayResumeAlbum.applyTactilePress()
+        binding.miniPlayerBar.applyTactilePress()
+        binding.miniPlayerBar.setOnClickListener {
+            startActivity(Intent(this, PlayerActivity::class.java))
+            MotionKit.applyPlayerOpenTransition(this)
+        }
+        binding.btnMiniPlayPause.applyTactilePress(pressedScale = 0.94f)
+        binding.btnMiniPlayPause.setOnClickListener {
+            playbackService?.togglePlayPause()
+        }
+
         val albumPath = intent.getStringExtra("album_path")
-        album = StoryRepository.scanAlbums(prefs, StoryBoxApp.instance.cloudStore)
-            .firstOrNull { it.dirPath == albumPath }
-
-        album?.let { a ->
-            binding.tvHeaderEmoji.text = a.emoji
-            binding.tvHeaderTitle.text = a.name
-            binding.tvHeaderSub.text = "共 ${a.tracks.size} 集 · 自动连播"
-            val headerBg = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(a.cardColorStart, a.cardColorEnd)
-            )
-            binding.albumHeader.background = headerBg
-
-            binding.btnPlayResumeAlbum.setOnClickListener {
-                val lastPath = prefs.getAlbumLastTrack(a.dirPath)
-                val idx = a.tracks.indexOfFirst { it.filePath == lastPath }.coerceAtLeast(0)
-                playIndex(a, idx, resume = true)
+        val cached = StoryRepository.findCachedAlbum(albumPath)
+        if (cached != null) {
+            bindAlbum(cached)
+        } else {
+            lifecycleScope.launch {
+                StoryRepository.scanAlbumsAsync(prefs, StoryBoxApp.instance.cloudStore)
+                StoryRepository.findCachedAlbum(albumPath)?.let { bindAlbum(it) }
             }
         }
 
@@ -77,12 +111,29 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             connection,
             Context.BIND_AUTO_CREATE
         )
-        refreshList()
     }
 
     override fun onResume() {
         super.onResume()
-        refreshList()
+        if (album?.dirPath == StoryRepository.FAVORITES_ALBUM_PATH) {
+            lifecycleScope.launch {
+                StoryRepository.scanAlbumsAsync(prefs, StoryBoxApp.instance.cloudStore)
+                val updated = StoryRepository.findCachedAlbum(StoryRepository.FAVORITES_ALBUM_PATH)
+                if (updated != null) {
+                    bindAlbum(updated)
+                } else {
+                    finish()
+                }
+            }
+        } else {
+            trackAdapter.notifyDataSetChanged()
+            syncPlaybackUi()
+        }
+    }
+
+    override fun finish() {
+        super.finish()
+        MotionKit.applyBackTransition(this)
     }
 
     override fun onDestroy() {
@@ -94,22 +145,137 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         super.onDestroy()
     }
 
+    private fun bindAlbum(a: StoryAlbum) {
+        album = a
+        val isFavorites = a.dirPath == StoryRepository.FAVORITES_ALBUM_PATH
+        val cleanTitle = StoryRepository.cleanAlbumDisplayName(a.name)
+        val palette = ClothBookStyle.forAlbum(a)
+        val inkColor = ContextCompat.getColor(this, palette.inkColorRes)
+
+        binding.heroBookRoot.background = ClothBookStyle.buildBookDrawable(this, palette, 7f, 14f)
+        binding.heroBookRoot.clipToOutline = true
+        val realCover = ClothBookStyle.loadLocalCover(a.coverFilePath, maxDimPx = 420)
+        if (realCover != null) {
+            binding.ivHeaderArt.visibility = View.VISIBLE
+            binding.ivHeaderArt.setImageBitmap(realCover)
+            binding.heroClothContent.visibility = View.GONE
+            binding.vHeroInset.visibility = View.GONE
+        } else {
+            binding.ivHeaderArt.visibility = View.GONE
+            binding.heroClothContent.visibility = View.VISIBLE
+            binding.vHeroInset.visibility = View.VISIBLE
+            binding.vHeroInset.background = ClothBookStyle.buildInsetBorderDrawable(this, palette, 4f, 8f)
+            binding.heroEmblemBadge.background = ClothBookStyle.buildEmblemBadgeDrawable(this)
+            binding.ivHeroEmblem.setImageResource(palette.emblemRes)
+            binding.ivHeroEmblem.setColorFilter(ContextCompat.getColor(this, palette.emblemTintRes))
+            binding.tvHeroBookTitle.text = cleanTitle
+            binding.tvHeroBookTitle.setTextColor(inkColor)
+            binding.vHeroRule.setBackgroundColor(ColorUtils.setAlphaComponent(inkColor, 72))
+            binding.tvHeroBookSub.text = "${a.tracks.size} 集"
+            binding.tvHeroBookSub.setTextColor(ColorUtils.setAlphaComponent(inkColor, 198))
+        }
+
+        binding.tvHeaderTitle.text = cleanTitle
+        binding.tvAlbumSourcePill.text = if (isFavorites) "收藏夹" else "${a.sourceType.displayName} · 边播边缓存"
+        val doneCount = a.tracks.count { prefs.isTrackCompleted(it.filePath) }
+        binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, a.tracks.size, doneCount)
+        binding.tvEpisodeCountHeader.text = "共 ${a.tracks.size} 集"
+
+        val lastPath = prefs.getAlbumLastTrack(a.dirPath)
+        val resumeIdx = a.tracks.indexOfFirst { it.filePath == lastPath }.coerceAtLeast(0)
+        binding.btnPlayResumeAlbum.text = getString(R.string.album_resume_episode_fmt, resumeIdx + 1)
+        binding.btnPlayResumeAlbum.setOnClickListener {
+            val currentAlbum = album ?: return@setOnClickListener
+            if (currentAlbum.tracks.isEmpty()) return@setOnClickListener
+            val latestPath = prefs.getAlbumLastTrack(currentAlbum.dirPath)
+            val idx = currentAlbum.tracks.indexOfFirst { it.filePath == latestPath }.coerceAtLeast(0)
+            playIndex(currentAlbum, idx, resume = true)
+        }
+
+        trackAdapter.setTracks(a.tracks, isFavorites)
+        syncPlaybackUi()
+        if (!hasPlayedEntrance) {
+            hasPlayedEntrance = true
+            MotionKit.enterHeroOnce(binding.heroBookRoot, binding.rvTracks)
+        }
+    }
+
+    private fun handleToggleFavorite(track: StoryTrack, position: Int, iconView: View) {
+        val currentAlbum = album ?: return
+        val isFavorites = currentAlbum.dirPath == StoryRepository.FAVORITES_ALBUM_PATH
+        val nowFav = prefs.toggleFavoriteTrack(track.filePath)
+        MotionKit.animateHeartToggle(iconView, nowFav)
+
+        if (isFavorites && !nowFav) {
+            val updatedTracks = currentAlbum.tracks.filterNot { it.filePath == track.filePath }
+                .mapIndexed { idx, t -> t.copy(index = idx) }
+            album = currentAlbum.copy(tracks = updatedTracks)
+            val doneCount = updatedTracks.count { prefs.isTrackCompleted(it.filePath) }
+            binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, updatedTracks.size, doneCount)
+            trackAdapter.setTracks(updatedTracks, isFavorites = true)
+
+            Snackbar.make(binding.albumRoot, "已从「宝贝最爱」移除", Snackbar.LENGTH_LONG)
+                .setAction(R.string.action_undo) {
+                    prefs.setFavoriteTrack(track.filePath, true)
+                    val restored = (listOf(track) + (album?.tracks ?: emptyList()))
+                        .distinctBy { it.filePath }
+                        .mapIndexed { idx, t -> t.copy(index = idx) }
+                    album = album?.copy(tracks = restored)
+                    val restoredDone = restored.count { prefs.isTrackCompleted(it.filePath) }
+                    binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, restored.size, restoredDone)
+                    trackAdapter.setTracks(restored, isFavorites = true)
+                }
+                .show()
+        } else {
+            trackAdapter.notifyItemChanged(position)
+            Snackbar.make(
+                binding.albumRoot,
+                if (nowFav) "已加入「宝贝最爱」" else "已取消收藏",
+                Snackbar.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     private fun playIndex(a: StoryAlbum, index: Int, resume: Boolean) {
         playbackService?.playPlaylist(a.tracks, index, resumeSavedPos = resume)
         startActivity(Intent(this, PlayerActivity::class.java))
+        MotionKit.applyPlayerOpenTransition(this)
     }
 
-    private fun refreshList() {
-        val a = album ?: return
-        val currentPath = playbackService?.currentTrack?.filePath
-        val isPlaying = playbackService?.isPlaying == true
-        binding.rvTracks.adapter = TrackAdapter(a.tracks, currentPath, isPlaying) { idx ->
-            playIndex(a, idx, resume = true)
+    // P0 FIX: 局部更新播放高亮与迷你播放条，绝不重建 Adapter 导致列表跳回顶部
+    private fun syncPlaybackUi() {
+        val svc = playbackService
+        val activeTrack = svc?.currentTrack
+        val playing = svc?.isPlaying == true
+        trackAdapter.updatePlaybackState(activeTrack?.filePath, playing, svc?.positionMs ?: 0L, svc?.durationMs ?: 0L)
+
+        if (activeTrack != null) {
+            MotionKit.setMiniBarVisible(binding.miniPlayerBar, binding.miniPlayerScrim, true)
+            ClothBookBinder.bindMiniThumb(
+                binding.miniThumbBox,
+                binding.ivMiniArt,
+                activeTrack.albumName,
+                isFavorites = activeTrack.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
+            )
+            binding.tvMiniTitle.text = activeTrack.title
+            val posText = if (svc.durationMs > 0) {
+                " · ${formatDurationMs(svc.positionMs)} / ${formatDurationMs(svc.durationMs)}"
+            } else {
+                ""
+            }
+            binding.tvMiniAlbum.text = getString(if (playing) R.string.track_playing else R.string.track_paused) + posText
+            MotionKit.animatePlayPauseIconChange(
+                binding.btnMiniPlayPause,
+                if (playing) R.drawable.ic_pause else R.drawable.ic_play
+            )
+            binding.btnMiniPlayPause.contentDescription = getString(if (playing) R.string.cd_pause else R.string.cd_play)
+        } else {
+            MotionKit.setMiniBarVisible(binding.miniPlayerBar, binding.miniPlayerScrim, false)
         }
     }
 
     override fun onStateChanged() {
-        runOnUiThread { refreshList() }
+        runOnUiThread { syncPlaybackUi() }
     }
 
     override fun onRestRequired(reason: String) {
@@ -117,11 +283,45 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     }
 
     private inner class TrackAdapter(
-        private val items: List<StoryTrack>,
-        private val currentPath: String?,
-        private val isPlaying: Boolean,
         private val onClick: (Int) -> Unit
     ) : RecyclerView.Adapter<TrackAdapter.VH>() {
+
+        private var items: List<StoryTrack> = emptyList()
+        private var isFavoritesList: Boolean = false
+        private var currentPath: String? = null
+        private var isPlaying: Boolean = false
+        private var activePosMs: Long = 0L
+        private var activeDurMs: Long = 0L
+
+        fun setTracks(tracks: List<StoryTrack>, isFavorites: Boolean = false) {
+            items = tracks
+            isFavoritesList = isFavorites
+            notifyDataSetChanged()
+        }
+
+        fun updatePlaybackState(path: String?, playing: Boolean, posMs: Long, durMs: Long) {
+            val prevPath = currentPath
+            val prevPlaying = isPlaying
+            val prevSec = activePosMs / 1000L
+            currentPath = path
+            isPlaying = playing
+            activePosMs = posMs
+            activeDurMs = durMs
+
+            if (prevPath != path) {
+                if (prevPath != null) {
+                    val oldIdx = items.indexOfFirst { it.filePath == prevPath }
+                    if (oldIdx >= 0) notifyItemChanged(oldIdx)
+                }
+                if (path != null) {
+                    val newIdx = items.indexOfFirst { it.filePath == path }
+                    if (newIdx >= 0) notifyItemChanged(newIdx)
+                }
+            } else if (path != null && (prevPlaying != playing || prevSec != posMs / 1000L)) {
+                val curIdx = items.indexOfFirst { it.filePath == path }
+                if (curIdx >= 0) notifyItemChanged(curIdx)
+            }
+        }
 
         inner class VH(val b: ItemTrackRowBinding) : RecyclerView.ViewHolder(b.root)
 
@@ -134,42 +334,93 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val track = items[position]
+            val ctx = holder.itemView.context
             val isCurrent = track.filePath == currentPath
             val isDone = prefs.isTrackCompleted(track.filePath)
             val savedPos = prefs.getTrackPosition(track.filePath)
+            val isFav = prefs.isFavoriteTrack(track.filePath)
+            val originBookPrefix = if (isFavoritesList) {
+                "${StoryRepository.cleanAlbumDisplayName(track.albumName)} · "
+            } else {
+                ""
+            }
 
             holder.b.tvTrackTitle.text = track.title
-            holder.b.tvTrackBadge.text = if (isDone && !isCurrent) "✓" else "${position + 1}"
+            holder.b.trackDivider.visibility = if (isCurrent || position == items.lastIndex) View.INVISIBLE else View.VISIBLE
+
+            // 收藏心形按钮
+            holder.b.btnTrackFavorite.setImageResource(
+                if (isFav) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
+            )
+            holder.b.btnTrackFavorite.setColorFilter(
+                ContextCompat.getColor(
+                    ctx,
+                    if (isFav) R.color.accent_danger else R.color.ink_secondary
+                )
+            )
+            holder.b.btnTrackFavorite.setOnClickListener {
+                handleToggleFavorite(
+                    track,
+                    holder.bindingAdapterPosition.takeIf { it >= 0 } ?: position,
+                    holder.b.btnTrackFavorite
+                )
+            }
 
             if (isCurrent) {
-                holder.b.trackRowRoot.setBackgroundResource(R.drawable.bg_pill_warm)
-                holder.b.tvTrackTitle.setTextColor(Color.parseColor("#E66B2B"))
-                holder.b.tvTrackPlayIcon.text = if (isPlaying) "🔊" else "⏸"
-                holder.b.tvTrackStatus.visibility = View.VISIBLE
-                holder.b.tvTrackStatus.text = if (isPlaying) "正在播放" else "已暂停"
-            } else {
-                holder.b.trackRowRoot.setBackgroundResource(R.drawable.bg_card_white)
-                holder.b.tvTrackTitle.setTextColor(Color.parseColor("#3D2C2E"))
-                holder.b.tvTrackPlayIcon.text = "▶"
-                if (isDone) {
-                    holder.b.tvTrackStatus.visibility = View.VISIBLE
-                    holder.b.tvTrackStatus.text = "已听完"
-                } else if (savedPos > 5000) {
-                    holder.b.tvTrackStatus.visibility = View.VISIBLE
-                    holder.b.tvTrackStatus.text = "上次听到 ${formatTime(savedPos)}"
+                holder.b.trackRowRoot.setBackgroundResource(R.drawable.bg_playing_row)
+                holder.b.tvTrackNumber.visibility = View.GONE
+                holder.b.ivTrackLeadingIcon.visibility = View.VISIBLE
+                holder.b.ivTrackLeadingIcon.setImageResource(R.drawable.ic_waveform)
+                holder.b.ivTrackLeadingIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.accent_primary))
+
+                holder.b.tvTrackTitle.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary))
+                holder.b.tvTrackTitle.setTypeface(null, android.graphics.Typeface.BOLD)
+                holder.b.trackStatusRow.visibility = View.VISIBLE
+                holder.b.vTrackPlayingDot.visibility = View.VISIBLE
+                val statusLabel = getString(if (isPlaying) R.string.track_playing else R.string.track_paused)
+                val timePart = if (activeDurMs > 0) {
+                    " · ${formatDurationMs(activePosMs)} / ${formatDurationMs(activeDurMs)}"
                 } else {
-                    holder.b.tvTrackStatus.visibility = View.GONE
+                    ""
+                }
+                holder.b.tvTrackStatus.text = originBookPrefix + statusLabel + timePart
+                holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary))
+            } else {
+                holder.b.trackRowRoot.background = null
+                holder.b.ivTrackLeadingIcon.visibility = View.GONE
+                holder.b.tvTrackNumber.visibility = View.VISIBLE
+                holder.b.tvTrackNumber.text = String.format("%02d", position + 1)
+                holder.b.vTrackPlayingDot.visibility = View.GONE
+
+                if (isDone) {
+                    holder.b.tvTrackNumber.setTextColor(ColorUtils.setAlphaComponent(ContextCompat.getColor(ctx, R.color.ink_secondary), 165))
+                    holder.b.tvTrackTitle.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
+                    holder.b.tvTrackTitle.setTypeface(null, android.graphics.Typeface.NORMAL)
+
+                    holder.b.trackStatusRow.visibility = View.VISIBLE
+                    holder.b.tvTrackStatus.text = originBookPrefix + getString(R.string.track_done)
+                    holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
+                } else {
+                    holder.b.tvTrackNumber.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
+                    holder.b.tvTrackTitle.setTextColor(ContextCompat.getColor(ctx, R.color.ink_primary))
+                    holder.b.tvTrackTitle.setTypeface(null, android.graphics.Typeface.BOLD)
+
+                    if (savedPos > 5000) {
+                        holder.b.trackStatusRow.visibility = View.VISIBLE
+                        holder.b.tvTrackStatus.text =
+                            originBookPrefix + getString(R.string.track_last_pos_fmt, formatDurationMs(savedPos))
+                        holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
+                    } else if (isFavoritesList) {
+                        holder.b.trackStatusRow.visibility = View.VISIBLE
+                        holder.b.tvTrackStatus.text = StoryRepository.cleanAlbumDisplayName(track.albumName)
+                        holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
+                    } else {
+                        holder.b.trackStatusRow.visibility = View.GONE
+                    }
                 }
             }
 
             holder.itemView.setOnClickListener { onClick(position) }
         }
-    }
-
-    private fun formatTime(ms: Long): String {
-        val totalSec = (ms / 1000).coerceAtLeast(0)
-        val min = totalSec / 60
-        val sec = totalSec % 60
-        return String.format("%02d:%02d", min, sec)
     }
 }

@@ -1,316 +1,472 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/parentRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cream_bg">
+    android:background="@color/surface_canvas">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="22dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="28dp">
 
-        <!-- 顶部标题 -->
+        <!-- 顶部导航栏：返回 + 标题 + 右侧修改密码 -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="52dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingBottom="16dp">
+            android:paddingBottom="6dp">
+
+            <ImageButton
+                android:id="@+id/btnParentBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="-12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_back"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_back"
+                app:tint="@color/ink_primary" />
 
             <TextView
-                android:id="@+id/btnParentBack"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_card_white"
-                android:gravity="center"
-                android:text="←"
-                android:textColor="@color/warm_ink"
-                android:textSize="22sp"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/parent_control_title"
+                android:textColor="@color/ink_primary"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/btnChangePin"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:text="家长控制中心"
-                android:textColor="@color/warm_ink"
-                android:textSize="22sp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:minHeight="44dp"
+                android:paddingHorizontal="6dp"
+                android:text="修改密码"
+                android:textColor="@color/accent_primary"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 0. 网盘故事源入口 -->
+        <!-- 唯一星夜蓝重色锚点卡：今日已收听 12 段仪表盘 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/bg_card_white"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_continue_banner"
+            android:elevation="5dp"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="18dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="☁️ 网盘故事源管理"
-                android:textColor="@color/warm_ink"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvCloudSummary"
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="今日已收听"
+                    android:textColor="@color/ink_on_banner_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvUsageRemain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/rest_gold"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="支持夸克网盘 / WebDAV（AList/NAS）/ 百度 / 阿里，边听边缓存"
-                android:textColor="@color/warm_ink_secondary"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnManageCloudSources"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="10dp"
-                android:text="管理网盘与挂载云端故事" />
-        </LinearLayout>
-
-        <!-- 1. 今日使用时长与每日限制 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_white"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⏳ 每日使用时长控制"
-                android:textColor="@color/warm_ink"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvUsageSummary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="今日已听 0 分钟 · 剩余 60 分钟"
-                android:textColor="@color/warm_orange_dark"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <Switch
-                android:id="@+id/switchDailyLimit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="开启每日时长上限"
-                android:textColor="@color/warm_ink"
-                android:textSize="15sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:gravity="bottom"
                 android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnLimit30"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:text="30分"
-                    android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/tvUsageUsedMin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="0"
+                    android:textColor="@color/ink_on_primary"
+                    android:textSize="32sp"
+                    android:textStyle="bold" />
 
-                <Button
-                    android:id="@+id/btnLimit60"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginHorizontal="3dp"
-                    android:layout_weight="1"
-                    android:text="60分"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnLimit90"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginHorizontal="3dp"
-                    android:layout_weight="1"
-                    android:text="90分"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnLimit120"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:text="120分"
-                    android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/tvUsageSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:layout_marginBottom="4dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="/ 60 分钟"
+                    android:textColor="@color/ink_on_banner_secondary"
+                    android:textSize="15sp" />
             </LinearLayout>
 
+            <!-- 12 段月光金胶囊进度条 -->
+            <LinearLayout
+                android:id="@+id/usageSegmentBar"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal" />
+
+            <!-- 临时加时与清零胶囊按钮 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
-                <Button
+                <TextView
                     android:id="@+id/btnBonus15"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="42dp"
+                    android:layout_height="38dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="+15分钟"
-                    android:textSize="12sp" />
+                    android:background="@drawable/bg_storybox_chip"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:text="@string/parent_bonus_15"
+                    android:textColor="@color/ink_on_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-                <Button
+                <TextView
                     android:id="@+id/btnBonus30"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="42dp"
+                    android:layout_height="38dp"
                     android:layout_marginHorizontal="3dp"
                     android:layout_weight="1"
-                    android:text="+30分钟"
-                    android:textSize="12sp" />
+                    android:background="@drawable/bg_storybox_chip"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:text="@string/parent_bonus_30"
+                    android:textColor="@color/ink_on_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-                <Button
+                <TextView
                     android:id="@+id/btnResetToday"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="42dp"
+                    android:layout_height="38dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="今日清零"
-                    android:textSize="12sp" />
+                    android:background="@drawable/bg_storybox_chip"
+                    android:gravity="center"
+                    android:text="@string/parent_reset_today"
+                    android:textColor="@color/ink_on_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 2. 夜间禁听时段 -->
+        <!-- 1. 每日收听上限（无外框，直接落画纸） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card_white"
-            android:orientation="vertical"
-            android:padding="18dp">
+            android:layout_marginTop="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="🌙 夜间禁听时段"
-                android:textColor="@color/warm_ink"
-                android:textSize="17sp"
+                android:layout_weight="1"
+                android:text="每日收听上限"
+                android:textColor="@color/ink_secondary"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <Switch
-                android:id="@+id/switchBedtime"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="开启夜间自动休息"
-                android:textColor="@color/warm_ink"
-                android:textSize="15sp" />
-
             <TextView
-                android:id="@+id/tvBedtimeRange"
-                android:layout_width="match_parent"
+                android:id="@+id/tvCurrentLimitHint"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="当前禁听时段：21:30 - 07:00（点击可修改）"
-                android:textColor="@color/warm_ink_secondary"
-                android:textSize="14sp" />
+                android:layout_marginEnd="10dp"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/ink_secondary"
+                android:textSize="12.5sp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchDailyLimit"
+                style="@style/Widget.CloudEar.Switch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/parent_daily_limit" />
         </LinearLayout>
 
-        <!-- 3. 听力音量上限保护 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card_white"
-            android:orientation="vertical"
-            android:padding="18dp">
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_segment_container"
+            android:orientation="horizontal"
+            android:padding="4dp">
 
-            <TextView
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLimit30"
+                style="@style/Widget.CloudEar.Button.Segment"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="@string/parent_limit_30"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLimit60"
+                style="@style/Widget.CloudEar.Button.Segment"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="@string/parent_limit_60"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLimit90"
+                style="@style/Widget.CloudEar.Button.Segment"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="@string/parent_limit_90"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLimit120"
+                style="@style/Widget.CloudEar.Button.Segment"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:text="@string/parent_limit_120"
+                app:cornerRadius="10dp" />
+        </LinearLayout>
+
+        <!-- 2. 作息与护耳（无框细线台账） -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="4dp"
+            android:text="作息与护耳"
+            android:textColor="@color/ink_secondary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/rowBedtime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="64dp"
+            android:orientation="horizontal"
+            android:paddingVertical="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/parent_bedtime_title"
+                    android:textColor="@color/ink_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBedtimeRange"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchBedtime"
+                style="@style/Widget.CloudEar.Switch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🔊 儿童听力音量上限"
-                android:textColor="@color/warm_ink"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:contentDescription="@string/parent_bedtime_title" />
+        </LinearLayout>
 
-            <Switch
-                android:id="@+id/switchMaxVolume"
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/outline_subtle" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingVertical="12dp">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="限制最大媒体音量"
-                android:textColor="@color/warm_ink"
-                android:textSize="15sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvMaxVolumeLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="最高音量限制：70%"
-                android:textColor="@color/warm_ink_secondary"
-                android:textSize="14sp" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="儿童听力音量上限"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="保护耳膜，超过上限自动回落"
+                        android:textColor="@color/ink_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvMaxVolumeLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/accent_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchMaxVolume"
+                    style="@style/Widget.CloudEar.Switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/parent_volume_title" />
+            </LinearLayout>
 
             <SeekBar
                 android:id="@+id/seekMaxVolume"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:max="70"
-                android:progress="40" />
+                android:maxHeight="6dp"
+                android:minHeight="44dp"
+                android:paddingHorizontal="10dp"
+                android:progress="40"
+                android:progressDrawable="@drawable/bg_seekbar_track"
+                android:splitTrack="false"
+                android:thumb="@drawable/bg_seekbar_thumb"
+                android:thumbOffset="10dp" />
         </LinearLayout>
 
-        <!-- 4. PIN 密码与系统退出 -->
+        <!-- 3. 网盘与云端故事源（细线预览 + 管理全部入口） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card_white"
-            android:orientation="vertical"
-            android:padding="18dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="🔧 密码与桌面切换"
-                android:textColor="@color/warm_ink"
-                android:textSize="17sp"
+                android:layout_weight="1"
+                android:text="@string/parent_cloud_title"
+                android:textColor="@color/ink_secondary"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btnChangePin"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="10dp"
-                android:text="修改家长 PIN 密码" />
+            <TextView
+                android:id="@+id/btnManageCloudSources"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:minHeight="40dp"
+                android:paddingHorizontal="4dp"
+                android:text="管理全部 ›"
+                android:textColor="@color/accent_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
-            <Button
+        <LinearLayout
+            android:id="@+id/containerParentCloudPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <!-- 4. 底部极简系统动作行 -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:background="@color/outline_subtle" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
                 android:id="@+id/btnOpenSystemSettings"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
-                android:text="打开手机系统设置" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:paddingEnd="12dp"
+                android:text="@string/parent_system_settings"
+                android:textColor="@color/ink_secondary"
+                android:textSize="13.5sp" />
 
-            <Button
-                android:id="@+id/btnExitToHuaweiHome"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#E85D75"
-                android:text="退出儿童桌面（打开华为原生桌面）"
-                android:textColor="#FFFFFF" />
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/btnExitHome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:paddingStart="12dp"
+                android:text="退出儿童桌面"
+                android:textColor="@color/ink_secondary"
+                android:textSize="13.5sp" />
         </LinearLayout>
 
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

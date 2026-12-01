@@ -1,4 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">小云朵故事机</string>
+    <string name="app_name">听听故事</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_back">返回上一页</string>
+    <string name="cd_parent_lock">长按进入家长控制中心</string>
+    <string name="cd_play">播放</string>
+    <string name="cd_pause">暂停</string>
+    <string name="cd_prev_track">上一集</string>
+    <string name="cd_next_track">下一集</string>
+    <string name="cd_rewind_15">后退 15 秒</string>
+    <string name="cd_forward_15">前进 15 秒</string>
+    <string name="cd_sleep_timer">设置睡眠定时</string>
+    <string name="cd_loop_mode">切换连播或单集循环</string>
+    <string name="cd_playback_speed">切换播放倍速</string>
+    <string name="cd_playlist_drawer">打开剧集目录</string>
+    <string name="cd_favorite">收藏或取消收藏当前故事</string>
+    <string name="cd_album_cover">专辑封面插画</string>
+    <string name="cd_rest_art">晚安月亮与小云朵插画</string>
+
+    <!-- Home -->
+    <string name="greet_morning">早上好，宝贝</string>
+    <string name="greet_afternoon">下午好，宝贝</string>
+    <string name="greet_evening">晚上好，宝贝</string>
+    <string name="free_listen_mode">自由收听模式</string>
+    <string name="remaining_minutes_fmt">今日还可听 %1$d 分钟</string>
+    <string name="continue_playing_now">正在播放</string>
+    <string name="continue_last_listen">继续上次收听</string>
+    <string name="my_story_shelf">我的故事架</string>
+    <string name="empty_stories_hint">还没有发现故事哦\n请把 MP3 音频放入手机 Music/Stories 目录，或长按右上角锁图标挂载网盘故事</string>
+    <string name="parent_lock_tip">请爸爸妈妈长按锁图标进入家长设置</string>
+    <string name="rest_title_default">小耳朵要休息啦</string>
+    <string name="rest_desc_bedtime">小云朵已经抱着月亮睡着了，明天早上醒来，我们再一起听新的故事吧。</string>
+    <string name="rest_desc_limit">今天听故事的时间已经用完啦，让小耳朵休息一下，明天再听吧。</string>
+    <string name="rest_unlock_parent">家长长按解锁</string>
+
+    <!-- Album & Player -->
+    <string name="album_resume_btn">接着听</string>
+    <string name="album_resume_episode_fmt">接着听第 %1$d 集</string>
+    <string name="album_header_sub_fmt">共 %1$d 集 · 已听 %2$d 集 · 自动连播</string>
+    <string name="track_playing">正在播放</string>
+    <string name="track_paused">已暂停</string>
+    <string name="track_done">已听完</string>
+    <string name="track_last_pos_fmt">上次听到 %1$s</string>
+    <string name="player_loading_cloud">正在加载云端故事…</string>
+    <string name="player_cached_offline">已缓存 · 离线可听</string>
+    <string name="player_local_audio">本地故事 · 离线直播</string>
+    <string name="player_cloud_streaming">云端音频 · 边播边缓存</string>
+    <string name="player_timer_off">定时</string>
+    <string name="player_timer_end_track">播完停</string>
+    <string name="player_loop_auto">自动连播</string>
+    <string name="player_loop_one">单集循环</string>
+    <string name="player_playlist">剧集目录</string>
+    <string name="player_favorite">收藏</string>
+    <string name="player_favorited">已收藏</string>
+    <string name="player_speed_fmt">%1$sx 倍速</string>
+
+    <!-- Parent Control -->
+    <string name="parent_control_title">家长控制中心</string>
+    <string name="parent_daily_limit">每日收听时长</string>
+    <string name="parent_limit_30">30分</string>
+    <string name="parent_limit_60">60分</string>
+    <string name="parent_limit_90">90分</string>
+    <string name="parent_limit_120">120分</string>
+    <string name="parent_bonus_15">+15 分钟</string>
+    <string name="parent_bonus_30">+30 分钟</string>
+    <string name="parent_reset_today">今日清零</string>
+    <string name="parent_bedtime_title">夜间禁听时段</string>
+    <string name="parent_volume_title">儿童听力音量保护</string>
+    <string name="parent_cloud_title">网盘与云端故事源</string>
+    <string name="parent_change_pin">修改家长密码</string>
+    <string name="parent_system_settings">打开手机系统设置</string>
+    <string name="parent_exit_home">退出儿童桌面（切回系统桌面）</string>
+    <string name="parent_exit_home_hint">请在系统默认主屏幕设置中切回原厂桌面</string>
+    <string name="action_undo">撤销</string>
+
+    <!-- Cloud Sources & Browser -->
+    <string name="cloud_sources_title">网盘故事源管理</string>
+    <string name="cloud_add_section">添加网盘账号</string>
+    <string name="cloud_add_subtitle">云端音频支持 512MB 边听边缓存，听过后离线可播</string>
+    <string name="cloud_bound_section">已绑定网盘</string>
+    <string name="cloud_mounted_section">已挂载到儿童桌面</string>
+    <string name="cloud_browse">浏览</string>
+    <string name="cloud_sync">同步</string>
+    <string name="cloud_remove">移除</string>
+    <string name="cloud_delete">删除</string>
+    <string name="cloud_mount_folder">挂载当前文件夹到儿童桌面</string>
+    <string name="cloud_quark_login_title">登录夸克网盘</string>
+    <string name="cloud_baidu_login_title">登录百度网盘</string>
+    <string name="cloud_paste_cookie">粘贴 Cookie</string>
+    <string name="cloud_manual_import">手动导入</string>
+    <string name="cloud_finish_import">完成导入</string>
 </resources>

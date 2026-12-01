@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "CloudEar"
+rootProject.name = "TingStory"
 include(":app")

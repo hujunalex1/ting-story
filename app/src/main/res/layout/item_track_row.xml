@@ -1,61 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/trackRowRoot"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    android:background="@drawable/bg_card_white"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="14dp">
-
-    <TextView
-        android:id="@+id/tvTrackBadge"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:background="@drawable/bg_pill_warm"
-        android:gravity="center"
-        android:text="1"
-        android:textColor="@color/warm_orange_dark"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:id="@+id/trackRowRoot"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:minHeight="62dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="12dp">
 
-        <TextView
-            android:id="@+id/tvTrackTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:text="001 西游记：大闹天宫1"
-            android:textColor="@color/warm_ink"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+        <!-- 极简序号或播放声波（去掉每行厚重圆形底块） -->
+        <FrameLayout
+            android:id="@+id/trackLeadingContainer"
+            android:layout_width="32dp"
+            android:layout_height="32dp">
 
-        <TextView
-            android:id="@+id/tvTrackStatus"
-            android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/tvTrackNumber"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:textColor="@color/ink_secondary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/ivTrackLeadingIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text=""
-            android:textColor="@color/warm_ink_secondary"
-            android:textSize="12sp"
-            android:visibility="gone" />
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTrackTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/ink_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/trackStatusRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <View
+                    android:id="@+id/vTrackPlayingDot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_dot_amber"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvTrackStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/ink_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnTrackFavorite"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_favorite"
+            android:padding="14dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_heart_outline"
+            app:tint="@color/ink_secondary" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvTrackPlayIcon"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:text="▶"
-        android:textColor="@color/warm_orange"
-        android:textSize="16sp" />
+    <View
+        android:id="@+id/trackDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="52dp"
+        android:layout_marginEnd="12dp"
+        android:background="@color/outline_subtle" />
+
 </LinearLayout>

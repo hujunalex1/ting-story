@@ -1,11 +1,14 @@
 package com.storybox.launcher.model
 
-enum class SourceType(val displayName: String, val badge: String) {
-    LOCAL("本地存储", "📱"),
-    QUARK("夸克网盘", "☁️"),
-    WEBDAV("WebDAV", "🌐"),
-    BAIDU("百度网盘", "☁️"),
-    ALIYUN("阿里云盘", "☁️")
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
+
+enum class SourceType(val displayName: String, val shortLabel: String) {
+    LOCAL("本地存储", "本地"),
+    QUARK("夸克网盘", "夸克"),
+    WEBDAV("WebDAV", "WebDAV"),
+    BAIDU("百度网盘", "百度"),
+    ALIYUN("阿里云盘", "阿里")
 }
 
 data class StoryTrack(
@@ -19,21 +22,44 @@ data class StoryTrack(
     val sourceType: SourceType = SourceType.LOCAL,
     val sourceId: String = "",
     val remoteFileId: String = ""
-)
+) {
+    fun cacheKey(): String? = when (sourceType) {
+        SourceType.LOCAL -> null
+        SourceType.QUARK -> "quark_$remoteFileId"
+        SourceType.WEBDAV -> "webdav_${remoteFileId.hashCode()}"
+        SourceType.BAIDU -> {
+            val sep = remoteFileId.indexOf('|')
+            val fsId = if (sep > 0) remoteFileId.substring(0, sep) else remoteFileId
+            "baidu_$fsId"
+        }
+        SourceType.ALIYUN -> "aliyun_$remoteFileId"
+    }
+}
 
 data class StoryAlbum(
     val name: String,
     val dirPath: String,
     val tracks: List<StoryTrack>,
-    val emoji: String,
-    val cardColorStart: Int,
-    val cardColorEnd: Int,
-    val accentColor: Int,
+    @DrawableRes val artResId: Int,
+    @ColorRes val cardColorStartRes: Int,
+    @ColorRes val cardColorEndRes: Int,
+    @ColorRes val accentColorRes: Int,
     val completedCount: Int = 0,
     val sourceType: SourceType = SourceType.LOCAL,
     val sourceId: String = "",
-    val remoteFolderId: String = ""
-)
+    val remoteFolderId: String = "",
+    val subAlbums: List<StoryAlbum> = emptyList(),
+    val coverFilePath: String? = null
+) {
+    val isCollection: Boolean
+        get() = subAlbums.isNotEmpty()
+
+    val totalTrackCount: Int
+        get() = if (isCollection) subAlbums.sumOf { it.totalTrackCount } else tracks.size
+
+    val totalCompletedCount: Int
+        get() = if (isCollection) subAlbums.sumOf { it.totalCompletedCount } else completedCount
+}
 
 enum class SleepTimerMode(val label: String, val minutes: Int) {
     OFF("不定时", 0),

@@ -43,6 +43,7 @@ import com.storybox.launcher.model.SourceType
 import com.storybox.launcher.model.StoryTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -111,6 +112,7 @@ class StoryPlaybackService : Service() {
 
     private var tickCounter = 0
     private var pendingResumePosMs: Long = 0L
+    private var resolveJob: Job? = null
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -308,22 +310,25 @@ class StoryPlaybackService : Service() {
         prefs.lastPlayedTrackTitle = track.title
         prefs.saveAlbumLastTrack(track.albumPath, track.filePath)
 
+        resolveJob?.cancel()
         if (track.sourceType == SourceType.LOCAL) {
             val uri = Uri.fromFile(File(track.filePath))
             val mediaSource = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(this))
                 .createMediaSource(MediaItem.fromUri(uri))
             prepareAndPlay(mediaSource)
         } else {
-            // 云端故事：异步解析网盘直链，通过 Media3 SimpleCache 边播边缓存
+            // 云端故事：异步解析网盘直链，通过 Media3 SimpleCache 边播边缓存；离线时自动回退至本地缓存
             isBuffering = true
             notifyListeners()
-            serviceScope.launch {
+            val expectedTrackId = track.id
+            resolveJob = serviceScope.launch {
                 try {
                     val stream = withContext(Dispatchers.IO) {
                         val source = StoryBoxApp.instance.cloudStore.getSourceById(track.sourceId)
                             ?: throw Exception("未找到对应网盘配置")
                         CloudManager.resolveStream(source, track.remoteFileId)
                     }
+                    if (currentTrack?.id != expectedTrackId) return@launch
 
                     val httpFactory = OkHttpDataSource.Factory(okHttpClient)
                         .setDefaultRequestProperties(stream.headers)
@@ -343,14 +348,31 @@ class StoryPlaybackService : Service() {
 
                     prepareAndPlay(mediaSource)
                 } catch (e: Exception) {
-                    isBuffering = false
-                    isPlaying = false
-                    Toast.makeText(
-                        applicationContext,
-                        e.message ?: "无法加载云端音频",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    notifyListeners()
+                    if (currentTrack?.id != expectedTrackId) return@launch
+                    val fallbackKey = track.cacheKey()
+                    val hasLocalCache = fallbackKey != null && StoryBoxApp.instance.isTrackCached(track)
+                    if (hasLocalCache && fallbackKey != null) {
+                        val cacheOnlyFactory = CacheDataSource.Factory()
+                            .setCache(StoryBoxApp.instance.audioCache)
+                            .setUpstreamDataSourceFactory(null)
+                            .setCacheWriteDataSinkFactory(null)
+                        val mediaItem = MediaItem.Builder()
+                            .setUri(Uri.parse("https://offline.cloudear.local/$fallbackKey"))
+                            .setCustomCacheKey(fallbackKey)
+                            .build()
+                        val mediaSource = ProgressiveMediaSource.Factory(cacheOnlyFactory)
+                            .createMediaSource(mediaItem)
+                        prepareAndPlay(mediaSource)
+                    } else {
+                        isBuffering = false
+                        isPlaying = false
+                        Toast.makeText(
+                            applicationContext,
+                            e.message ?: "无法加载云端音频",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        notifyListeners()
+                    }
                 }
             }
         }
@@ -504,10 +526,10 @@ class StoryPlaybackService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "小云朵故事播放",
+                "听听故事播放",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "儿童离线/云盘故事机后台播放通知"
+                description = "儿童离线与网盘故事后台播放通知"
                 setShowBadge(false)
             }
             val nm = getSystemService(NotificationManager::class.java)
@@ -542,8 +564,8 @@ class StoryPlaybackService : Service() {
         val playLabel = if (isPlaying) "暂停" else "播放"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_cloud_small)
-            .setContentTitle(track?.title ?: "小云朵故事机")
+            .setSmallIcon(R.drawable.ic_story_notif)
+            .setContentTitle(track?.title ?: "听听故事")
             .setContentText(track?.albumName ?: "准备播放")
             .setContentIntent(openIntent)
             .setOngoing(isPlaying)

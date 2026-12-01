@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Clean monochrome headphones + storybook notification icon (no cloud) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3A9,9 0,0 0,3 12V17A3,3 0,0 0,6 20H8V13H5.5V12A6.5,6.5 0,0 1,18.5 12V13H16V20H18A3,3 0,0 0,21 17V12A9,9 0,0 0,12 3Z" />
+</vector>

@@ -13,9 +13,11 @@ local.properties
 *.jks
 *.keystore
 
-# IDE & OS
+# IDE, OS & design scratch
 .idea/
 *.iml
 .DS_Store
 Thumbs.db
 *.log
+*.hprof
+.oil-ui/

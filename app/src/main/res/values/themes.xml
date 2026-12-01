@@ -1,13 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.StoryBox" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">@color/warm_orange</item>
-        <item name="colorPrimaryVariant">@color/warm_orange_dark</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorSecondary">@color/mint_green</item>
-        <item name="android:windowBackground">@color/cream_bg</item>
-        <item name="android:statusBarColor">@color/cream_bg</item>
+    <style name="Theme.StoryBox" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent_primary</item>
+        <item name="colorOnPrimary">@color/ink_on_primary</item>
+        <item name="colorPrimaryContainer">@color/surface_container_high</item>
+        <item name="colorOnPrimaryContainer">@color/accent_primary</item>
+        <item name="colorSecondary">@color/accent_sage</item>
+        <item name="colorOnSecondary">@color/ink_on_primary</item>
+        <item name="colorSecondaryContainer">@color/accent_sage_soft</item>
+        <item name="colorOnSecondaryContainer">@color/accent_sage</item>
+        <item name="colorSurface">@color/surface_canvas</item>
+        <item name="colorOnSurface">@color/ink_primary</item>
+        <item name="colorSurfaceVariant">@color/surface_container_low</item>
+        <item name="colorOnSurfaceVariant">@color/ink_secondary</item>
+        <item name="colorOutline">@color/outline_subtle</item>
+        <item name="colorError">@color/accent_danger</item>
+        <item name="android:windowBackground">@color/surface_canvas</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/cream_bg</item>
+    </style>
+
+    <!-- Material 3 Unified Type Scale (6 roles, eliminating 14 ad-hoc sizes) -->
+    <style name="TextAppearance.CloudEar.Headline" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink_primary</item>
+    </style>
+
+    <style name="TextAppearance.CloudEar.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink_primary</item>
+    </style>
+
+    <style name="TextAppearance.CloudEar.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink_primary</item>
+    </style>
+
+    <style name="TextAppearance.CloudEar.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/ink_primary</item>
+    </style>
+
+    <style name="TextAppearance.CloudEar.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/ink_secondary</item>
+    </style>
+
+    <style name="TextAppearance.CloudEar.Label" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink_secondary</item>
+    </style>
+
+    <!-- Consistent Tactile Buttons (minHeight 48dp, wrap_content height for font scaling) -->
+    <style name="Widget.CloudEar.Button.Filled" parent="Widget.Material3.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="cornerRadius">24dp</item>
+        <item name="backgroundTint">@color/accent_primary</item>
+        <item name="android:textColor">@color/ink_on_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.CloudEar.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="cornerRadius">24dp</item>
+        <item name="strokeColor">@color/outline_subtle</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.CloudEar.Button.Segment" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">44dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="Widget.CloudEar.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/ink_on_primary</item>
+        <item name="trackTint">@color/selector_switch_track</item>
     </style>
 </resources>
