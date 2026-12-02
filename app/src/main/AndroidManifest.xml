@@ -23,16 +23,38 @@
         android:theme="@style/Theme.StoryBox"
         android:usesCleartextTraffic="true">
 
+        <!-- 标准应用桌面图标入口（独立 ComponentName + taskAffinity，确保多任务后台正常展示） -->
+        <activity
+            android:name=".StoriesActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.storybox.launcher.stories"
+            android:theme="@style/Theme.StoryBox.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 兼容保留基类声明 -->
         <activity
             android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.StoryBox.Splash" />
+
+        <!-- 独立儿童桌面入口：不干扰普通打开时的多任务后台展示 -->
+        <activity
+            android:name=".HomeLauncherActivity"
+            android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"
-            android:stateNotNeeded="true">
+            android:stateNotNeeded="true"
+            android:taskAffinity="com.storybox.launcher.home"
+            android:theme="@style/Theme.StoryBox.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 

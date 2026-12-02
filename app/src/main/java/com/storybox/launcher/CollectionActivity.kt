@@ -11,6 +11,7 @@ import android.os.IBinder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
@@ -20,6 +21,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.storybox.launcher.data.CustomCoverStore
 import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.databinding.ActivityCollectionBinding
 import com.storybox.launcher.databinding.ItemAlbumCardBinding
@@ -28,11 +30,15 @@ import com.storybox.launcher.service.StoryPlaybackService
 import com.storybox.launcher.ui.ClothBookBinder
 import com.storybox.launcher.ui.ClothBookStyle
 import com.storybox.launcher.ui.MotionKit
+import com.storybox.launcher.ui.StoryDialogs
+import com.storybox.launcher.ui.StoryNotice
 import com.storybox.launcher.ui.UiHelpers.applyTactilePress
 import com.storybox.launcher.ui.UiHelpers.dp
 import com.storybox.launcher.ui.UiHelpers.formatDurationMs
 import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
@@ -43,6 +49,26 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     private var playbackService: StoryPlaybackService? = null
     private var bound = false
     private var hasPlayedEntrance = false
+    private var pendingCoverAlbumPath: String? = null
+
+    private val pickCoverLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val targetPath = pendingCoverAlbumPath
+        pendingCoverAlbumPath = null
+        if (uri == null || targetPath.isNullOrEmpty()) return@registerForActivityResult
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                CustomCoverStore.saveFromGalleryUri(this@CollectionActivity, prefs, targetPath, uri)
+            }
+            val anchor = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+            if (saved != null) {
+                collection?.let { bindCollection(it) }
+                syncPlaybackUi()
+                StoryNotice.show(binding.collectionRoot, "已更新自定义封面", anchorView = anchor)
+            } else {
+                StoryNotice.show(binding.collectionRoot, "读取图片失败，请换一张试试", tone = StoryNotice.Tone.ERROR, anchorView = anchor)
+            }
+        }
+    }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -83,15 +109,25 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             else -> 2
         }
         binding.rvBooks.layoutManager = GridLayoutManager(this, spanCount)
-        bookAdapter = BookAdapter { book ->
-            val intent = Intent(this, AlbumActivity::class.java).apply {
-                putExtra("album_path", book.dirPath)
-                putExtra("album_name", book.name)
-            }
-            startActivity(intent)
-            MotionKit.applyForwardTransition(this)
-        }
+        bookAdapter = BookAdapter(
+            onClick = { book ->
+                val intent = Intent(this, AlbumActivity::class.java).apply {
+                    putExtra("album_path", book.dirPath)
+                    putExtra("album_name", book.name)
+                }
+                startActivity(intent)
+                MotionKit.applyForwardTransition(this)
+            },
+            onLongClick = { book -> openCoverPicker(book) }
+        )
         binding.rvBooks.adapter = bookAdapter
+
+        binding.heroBookRoot.applyTactilePress(pressedScale = 0.96f)
+        binding.heroBookRoot.setOnClickListener { collection?.let { openCoverPicker(it) } }
+        binding.heroBookRoot.setOnLongClickListener {
+            collection?.let { openCoverPicker(it) }
+            true
+        }
 
         binding.btnResumeLastBook.applyTactilePress()
         binding.btnFavoriteCollection.applyTactilePress(pressedScale = 0.92f)
@@ -170,7 +206,8 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             coverFilePath = col.coverFilePath,
             isCollection = true,
             cornerRadiusDp = 16f,
-            maxDimPx = 420
+            maxDimPx = 420,
+            albumPath = col.dirPath
         )
 
         binding.tvHeaderTitle.text = cleanTitle
@@ -239,7 +276,8 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                 imageView = binding.ivMiniArt,
                 rawAlbumName = activeTrack.albumName,
                 coverFilePath = cachedMiniAlbum?.coverFilePath,
-                isFavorites = activeTrack.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
+                isFavorites = activeTrack.albumPath == StoryRepository.FAVORITES_ALBUM_PATH,
+                albumPath = activeTrack.albumPath
             )
             binding.tvMiniTitle.text = activeTrack.title
             val posStr = if (svc.durationMs > 0) " · ${formatDurationMs(svc.positionMs)}" else ""
@@ -262,8 +300,36 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         runOnUiThread { finish() }
     }
 
+    private fun openCoverPicker(target: StoryAlbum) {
+        val cleanTitle = StoryRepository.cleanAlbumDisplayName(target.name)
+        val anchor = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+        StoryDialogs.showCoverPickerSheet(
+            context = this,
+            albumTitle = cleanTitle,
+            selectedPresetIndex = ClothBookStyle.resolveCurrentPresetIndex(target.dirPath, target.name),
+            hasCustomOverride = ClothBookStyle.hasCustomOverride(target.dirPath),
+            onSelectPreset = { presetIdx ->
+                CustomCoverStore.selectBuiltinPreset(prefs, target.dirPath, presetIdx)
+                collection?.let { bindCollection(it) }
+                syncPlaybackUi()
+                StoryNotice.show(binding.collectionRoot, "已更换「$cleanTitle」封面", anchorView = anchor)
+            },
+            onPickFromGallery = {
+                pendingCoverAlbumPath = target.dirPath
+                pickCoverLauncher.launch("image/*")
+            },
+            onResetToAuto = {
+                CustomCoverStore.resetToAuto(prefs, target.dirPath)
+                collection?.let { bindCollection(it) }
+                syncPlaybackUi()
+                StoryNotice.show(binding.collectionRoot, "已恢复自动分配封面", anchorView = anchor)
+            }
+        )
+    }
+
     private class BookAdapter(
-        private val onClick: (StoryAlbum) -> Unit
+        private val onClick: (StoryAlbum) -> Unit,
+        private val onLongClick: ((StoryAlbum) -> Unit)? = null
     ) : RecyclerView.Adapter<BookAdapter.VH>() {
 
         private var items: List<StoryAlbum> = emptyList()
@@ -300,6 +366,14 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             )
             holder.itemView.applyTactilePress()
             holder.itemView.setOnClickListener { onClick(book) }
+            if (onLongClick != null) {
+                holder.itemView.setOnLongClickListener {
+                    onLongClick.invoke(book)
+                    true
+                }
+            } else {
+                holder.itemView.setOnLongClickListener(null)
+            }
         }
     }
 }

@@ -117,7 +117,7 @@
                             android:layout_height="match_parent"
                             android:importantForAccessibility="no"
                             android:scaleType="centerCrop"
-                            android:src="@drawable/cover_scene_starry_bears" />
+                            android:src="@drawable/cover_carle_01_whale_sun" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -384,7 +384,7 @@
                                             android:layout_height="match_parent"
                                             android:contentDescription="@string/favorites_list_title"
                                             android:scaleType="centerCrop"
-                                            android:src="@drawable/cover_scene_bunny_lantern" />
+                                            android:src="@drawable/cover_carle_00_favorites" />
                                     </com.google.android.material.card.MaterialCardView>
 
                                     <LinearLayout
@@ -495,7 +495,7 @@
                             android:layout_height="match_parent"
                             android:contentDescription="@string/nav_tab_favorites"
                             android:scaleType="centerCrop"
-                            android:src="@drawable/cover_scene_bunny_lantern" />
+                            android:src="@drawable/cover_carle_00_favorites" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <TextView
@@ -771,6 +771,81 @@
                 android:textColor="@color/rest_ink_primary"
                 android:textSize="13.5sp" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- 仅冷启动展示的轻仪式感暖纸绘本品牌启动层（热启动与按 Home 键直接 GONE 零等待） -->
+    <LinearLayout
+        android:id="@+id/splashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/surface_canvas"
+        android:clickable="true"
+        android:elevation="24dp"
+        android:focusable="true"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp"
+        android:paddingBottom="36dp"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="0.92" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/splashArtCard"
+            android:layout_width="156dp"
+            android:layout_height="156dp"
+            app:cardBackgroundColor="@color/surface_container"
+            app:cardCornerRadius="38dp"
+            app:cardElevation="8dp"
+            app:strokeWidth="0dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                android:src="@drawable/splash_brand_fox" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvSplashTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:letterSpacing="0.06"
+            android:text="@string/app_name"
+            android:textColor="@color/ink_primary"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSplashSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:letterSpacing="0.05"
+            android:text="给宝贝的安静故事机"
+            android:textColor="@color/ink_secondary"
+            android:textSize="14sp" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1.15" />
+
+        <TextView
+            android:id="@+id/tvSplashFooter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:alpha="0.55"
+            android:letterSpacing="0.24"
+            android:text="TINGSTORY"
+            android:textColor="@color/ink_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
 </FrameLayout>

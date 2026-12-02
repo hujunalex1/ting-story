@@ -243,7 +243,7 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@string/cd_album_cover"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/cover_scene_owl_moonlight" />
+                    android:src="@drawable/cover_carle_04_owl_moon" />
             </FrameLayout>
 
             <LinearLayout

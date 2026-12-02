@@ -10,6 +10,7 @@ import android.os.IBinder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
@@ -21,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
+import com.storybox.launcher.data.CustomCoverStore
 import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.databinding.ActivityAlbumBinding
 import com.storybox.launcher.databinding.ItemTrackRowBinding
@@ -30,11 +32,15 @@ import com.storybox.launcher.service.StoryPlaybackService
 import com.storybox.launcher.ui.ClothBookBinder
 import com.storybox.launcher.ui.ClothBookStyle
 import com.storybox.launcher.ui.MotionKit
+import com.storybox.launcher.ui.StoryDialogs
+import com.storybox.launcher.ui.StoryNotice
 import com.storybox.launcher.ui.UiHelpers.applyTactilePress
 import com.storybox.launcher.ui.UiHelpers.dp
 import com.storybox.launcher.ui.UiHelpers.formatDurationMs
 import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
@@ -45,6 +51,26 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     private var playbackService: StoryPlaybackService? = null
     private var bound = false
     private var hasPlayedEntrance = false
+    private var pendingCoverAlbumPath: String? = null
+
+    private val pickCoverLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val targetPath = pendingCoverAlbumPath
+        pendingCoverAlbumPath = null
+        if (uri == null || targetPath.isNullOrEmpty()) return@registerForActivityResult
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                CustomCoverStore.saveFromGalleryUri(this@AlbumActivity, prefs, targetPath, uri)
+            }
+            val anchor = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+            if (saved != null) {
+                album?.let { bindAlbum(it) }
+                syncPlaybackUi()
+                StoryNotice.show(binding.albumRoot, "已更新自定义封面", anchorView = anchor)
+            } else {
+                StoryNotice.show(binding.albumRoot, "读取图片失败，请换一张试试", tone = StoryNotice.Tone.ERROR, anchorView = anchor)
+            }
+        }
+    }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -85,6 +111,14 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         binding.rvTracks.adapter = trackAdapter
 
         binding.btnPlayResumeAlbum.applyTactilePress()
+        binding.heroBookRoot.applyTactilePress(pressedScale = 0.96f)
+        binding.heroBookRoot.setOnClickListener {
+            album?.takeIf { it.dirPath != StoryRepository.FAVORITES_ALBUM_PATH }?.let { openCoverPicker(it) }
+        }
+        binding.heroBookRoot.setOnLongClickListener {
+            album?.takeIf { it.dirPath != StoryRepository.FAVORITES_ALBUM_PATH }?.let { openCoverPicker(it) }
+            true
+        }
         binding.btnFavoriteAlbum.applyTactilePress(pressedScale = 0.92f)
         binding.btnFavoriteAlbum.setOnClickListener {
             val currentAlbum = album ?: return@setOnClickListener
@@ -161,6 +195,33 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         super.onDestroy()
     }
 
+    private fun openCoverPicker(target: StoryAlbum) {
+        val cleanTitle = StoryRepository.cleanAlbumDisplayName(target.name)
+        val anchor = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+        StoryDialogs.showCoverPickerSheet(
+            context = this,
+            albumTitle = cleanTitle,
+            selectedPresetIndex = ClothBookStyle.resolveCurrentPresetIndex(target.dirPath, target.name),
+            hasCustomOverride = ClothBookStyle.hasCustomOverride(target.dirPath),
+            onSelectPreset = { presetIdx ->
+                CustomCoverStore.selectBuiltinPreset(prefs, target.dirPath, presetIdx)
+                album?.let { bindAlbum(it) }
+                syncPlaybackUi()
+                StoryNotice.show(binding.albumRoot, "已更换「$cleanTitle」封面", anchorView = anchor)
+            },
+            onPickFromGallery = {
+                pendingCoverAlbumPath = target.dirPath
+                pickCoverLauncher.launch("image/*")
+            },
+            onResetToAuto = {
+                CustomCoverStore.resetToAuto(prefs, target.dirPath)
+                album?.let { bindAlbum(it) }
+                syncPlaybackUi()
+                StoryNotice.show(binding.albumRoot, "已恢复自动分配封面", anchorView = anchor)
+            }
+        )
+    }
+
     private fun bindAlbum(a: StoryAlbum) {
         album = a
         val isFavorites = a.dirPath == StoryRepository.FAVORITES_ALBUM_PATH
@@ -172,7 +233,8 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             coverFilePath = a.coverFilePath,
             isFavorites = isFavorites,
             cornerRadiusDp = 16f,
-            maxDimPx = 440
+            maxDimPx = 440,
+            albumPath = a.dirPath
         )
 
         binding.tvHeaderTitle.text = cleanTitle
@@ -283,7 +345,8 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                 imageView = binding.ivMiniArt,
                 rawAlbumName = activeTrack.albumName,
                 coverFilePath = cachedMiniAlbum?.coverFilePath,
-                isFavorites = activeTrack.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
+                isFavorites = activeTrack.albumPath == StoryRepository.FAVORITES_ALBUM_PATH,
+                albumPath = activeTrack.albumPath
             )
             binding.tvMiniTitle.text = activeTrack.title
             val posText = if (svc.durationMs > 0) {

@@ -30,34 +30,43 @@
 
 ## 📱 界面预览
 
-### 核心听书体验（小米真机实拍）
+### 核心听书与双收藏体验（小米真机实拍）
 
-| 水彩故事书架首页 | 宝贝最爱专属 Tab | 专辑剧集与迷你播放器 | 全屏绘本播放器 |
+| 绘本故事书架首页 | 宝贝最爱（整书 + 单集） | 专辑剧集与整书收藏 | 全屏绘本播放器 |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/01_home.png" width="210" alt="水彩故事书架首页" /> | <img src="docs/screenshots/08_favorites.png" width="210" alt="宝贝最爱底部Tab" /> | <img src="docs/screenshots/03_album.png" width="210" alt="专辑剧集列表" /> | <img src="docs/screenshots/04_player.png" width="210" alt="全屏播放器" /> |
+| <img src="docs/screenshots/01_home.png" width="205" alt="绘本故事书架首页" /> | <img src="docs/screenshots/08_favorites.png" width="205" alt="宝贝最爱双收藏" /> | <img src="docs/screenshots/03_album.png" width="205" alt="专辑剧集列表" /> | <img src="docs/screenshots/04_player.png" width="205" alt="全屏绘本播放器" /> |
 
-### 合集书架、家长守护与网盘管理
+### 合集防重、自定义换封与绘本冷启动页
 
-| 二级合集书架 | 家长控制中心 | 网盘故事源管理 | 晚安 / 到时休息页 |
+| 二级合集防重书架 | 手动换封（15 图 + 相册） | 绘本冷启动品牌页 | 家长控制中心 |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/02_collection.png" width="210" alt="二级合集书架" /> | <img src="docs/screenshots/05_parent_control.png" width="210" alt="家长控制中心" /> | <img src="docs/screenshots/06_cloud_sources.png" width="210" alt="网盘故事源管理" /> | <img src="docs/screenshots/07_rest_mode.png" width="210" alt="晚安休息页" /> |
+| <img src="docs/screenshots/02_collection.png" width="205" alt="二级合集防重书架" /> | <img src="docs/screenshots/09_cover_picker.png" width="205" alt="手动换封抽屉" /> | <img src="docs/screenshots/10_splash.png" width="205" alt="绘本冷启动页" /> | <img src="docs/screenshots/05_parent_control.png" width="205" alt="家长控制中心" /> |
+
+### 网盘故事源与晚安守护
+
+| 网盘故事源管理 | 晚安 / 到时休息页 |
+| :---: | :---: |
+| <img src="docs/screenshots/06_cloud_sources.png" width="205" alt="网盘故事源管理" /> | <img src="docs/screenshots/07_rest_mode.png" width="205" alt="晚安休息页" /> |
 
 ---
 
 ## 🌟 核心特性
 
-### 1. 纸本绘本视觉与定制水彩插画封面
-- **低刺激护眼配色**：以 85% 暖棉纸底色（`#F6F3EC`）为主，搭配 10% 暮夜靛蓝（`#233656`）和 5% 暖月琥珀金（`#E6AD42`），并内置完整夜间深色主题（`values-night`）与横屏播放器布局。
-- **8 张统一水彩绘本封面**：针对网盘/本地故事缺乏封面或图文不搭的问题，内置 8 张无文字的手绘水彩森林、小动物与自然景色插画（星月大小熊、晴海小船、晨雾梅花鹿、秋林木屋、月夜猫头鹰、云海蓝鲸、秋溪松鼠与暖灯小兔），采用「1:1 全出血水彩画 + 纯白卡片底栏 + 柔和低饱和胶囊」画廊布局，按书名 FNV-1a 哈希全站稳定映射；若本地文件夹内放有 `cover.jpg` / `cover.png` / `cover.webp` / `folder.jpg`，则自动优先展示实图封面。
+### 1. 艾瑞·卡尔手绘色纸拼贴封面 × 防重算法 × 手动换封
+- **低刺激护眼配色**：以 85% 暖棉纸底色（`#F6F3EC`）为主，搭配 10% 暮夜靛蓝（`#233656`）和 5% 暖月琥珀金（`#E6AD42`），内置完整夜间深色主题（`values-night`）与横屏播放器布局。
+- **16 套艾瑞·卡尔手绘色纸拼贴风封面**：参考经典童书手绘色纸拼贴工艺，内置 15 套昼夜冷暖交错的无文字拼贴插画（蓝鲸朝阳、月夜小狐狸、金色狮子、拼贴热气球、月夜猫头鹰、彩翼蝴蝶、红帆小船、星空长颈鹿、星际火箭、彩伞小象、报晓彩羽公鸡、屋顶橘猫、彩色小火车、红围巾企鹅、彩虹城堡）+ 1 套「宝贝最爱」兔熊爱心专属封面。
+- **列表级同屏 / 邻近防碰撞分配**：扫描首页书架与各二级合集时自动执行 8 本滑窗防碰撞分配（并自动避开合集顶栏固定封面），彻底消除 53 本大合集相邻撞图；同时通过 `albumPath` 全站同步，首页、合集、专辑、续播条、迷你与全屏播放器始终显示同一张封面。
+- **手动更换封面（内置 15 图 + 手机相册裁切）**：长按书架/合集卡片或轻点专辑/合集顶栏大封面，即可呼出暖棉纸「更换故事封面」抽屉——支持 15 套内置拼贴图秒换、从手机相册选真书封自动居中裁切为 `640×640` WebP 存入私有目录（夸克等网盘书也能用真书封），以及一键恢复自动分配；本地目录自带 `cover.jpg/png/webp` 同样自动支持。
 
-### 2. 物理弹簧微动效（`MotionKit`）
-- **解析式阻尼弹簧引擎**：内置 `snap` / `glide` / `flow` / `pop` 四档弹簧曲线，全部走 GPU 合成属性（位移动画、缩放、透明度、投影高度），并完整遵循系统「减少动画」无障碍设置。
-- **有温度的手感细节**：播放时大封面轻盈浮起、暂停时柔和落回；切集伴随方向位移动画；点击红心触发弹性回弹与触觉反馈；底栏切换带胶囊微弹反馈，家长页 12 格时长条交错点亮并配合数字滚动。
+### 2. 轻仪式感启动页、定制暖纸弹窗与弹簧微动效（`MotionKit`）
+- **零闪屏绘本启动页**：接入 AndroidX `core-splashscreen`，浅/深色冷启动零白屏无缝衔接专属「月下戴耳机晚安小狐狸」拼贴品牌页（约 `0.72s` 柔和淡出），热启动与按 Home 键回桌面完全跳过零等待。
+- **全站定制暖纸交互反馈**：告别系统级 Snackbar 与生硬弹窗，全站统一为暮夜靛蓝圆角浮条提示（`StoryNotice`）、内置 0–9 触感数字键盘的暖纸家长 PIN 解锁/改密抽屉与暖纸睡眠定时抽屉（`StoryDialogs`）。
+- **解析式阻尼弹簧引擎**：内置 `snap` / `glide` / `flow` / `pop` 四档弹簧曲线，全部走 GPU 合成属性并遵循系统「减少动画」设置；底栏胶囊独立居中展开不拉扯图标，红心收藏与播控均带细腻触感回弹。
 
-### 3. 低龄友好的底部双 Tab 与二级合集
-- **全宽底部导航栏（故事架 ｜ 宝贝最爱）**：左右 50% 超大触控热区，星夜蓝与暖玫红心双色胶囊一眼分清；切到「宝贝最爱」直达暖灯小兔专属精选页，支持一键「全部播放」、取消收藏带 Undo 撤销及柔和空状态引导，同时让故事架保持 100% 纯粹。
-- **二级合集书架**：支持「大合集 → 子专辑 → 剧集」两层结构，首页合集卡片带顶部叠页书边视觉暗示，合集页自动记忆上次收听的子专辑，一键接着听。
-- **防误退出且保留正常锁屏**：设为默认 Home 桌面并拦截首页返回键，但**绝不拦截电源键息屏**，睡前锁屏继续播。
+### 3. 低龄友好的底部双 Tab、双维度收藏与独立桌面入口
+- **全宽底部导航栏（故事架 ｜ 宝贝最爱）**：左右 50% 超大触控热区，支持**整本故事书 / 合集收藏**与**单集收藏**双维度管理；「宝贝最爱」页上部展示喜欢的故事书卡片、下部展示兔熊精选单集与一键「全部播放」，取消收藏带 Undo 撤销。
+- **二级合集书架**：支持「大合集 → 子专辑 → 剧集」两层结构，合集页自动记忆上次收听的子专辑，一键接着听。
+- **后台正常可见 + 可选儿童桌面**：将标准应用入口（`StoriesActivity`）与儿童桌面入口（`HomeLauncherActivity`）解耦——平时点图标打开正常显示在多任务后台卡片（可自由切换、加锁、划掉杀进程）；若家长在系统设置里设为默认桌面，也能一键变成纯粹儿童故事机，且绝不拦截电源键正常息屏。
 
 ### 4. Media3 (ExoPlayer) 息屏连播与离线缓存
 - **后台稳播**：基于前台服务 + `MediaSession` + `WakeLock`，息屏后稳定自动连播下一集，锁屏界面可直接切集与暂停。
@@ -105,7 +114,7 @@ echo "sdk.dir=/path/to/your/android-sdk" > local.properties
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 
 # 2. 设为默认主屏幕桌面（开机即进入「听听故事」）
-adb shell cmd package set-home-activity com.storybox.launcher/.MainActivity
+adb shell cmd package set-home-activity com.storybox.launcher/.HomeLauncherActivity
 
 # 3. （推荐）加入电池优化白名单，避免息屏连播被系统回收
 adb shell dumpsys deviceidle whitelist +com.storybox.launcher

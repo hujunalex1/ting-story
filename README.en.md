@@ -30,34 +30,43 @@ Many households have an old Android phone sitting idle in a drawer—screen inta
 
 ## 📱 Screenshots
 
-### Core Listening Flow (Real Xiaomi Device)
+### Core Listening & Dual Favorites (Real Xiaomi Device)
 
-| Watercolor Bookshelf | Favorites Bottom Tab | Album & Mini Player | Fullscreen Player |
+| Picture-Book Bookshelf | Favorites (Books + Tracks) | Album & Book Favorite | Fullscreen Player |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/01_home.png" width="210" alt="Watercolor Bookshelf" /> | <img src="docs/screenshots/08_favorites.png" width="210" alt="Favorites Bottom Tab" /> | <img src="docs/screenshots/03_album.png" width="210" alt="Album Track List" /> | <img src="docs/screenshots/04_player.png" width="210" alt="Fullscreen Player" /> |
+| <img src="docs/screenshots/01_home.png" width="205" alt="Picture-Book Bookshelf" /> | <img src="docs/screenshots/08_favorites.png" width="205" alt="Favorites Bottom Tab" /> | <img src="docs/screenshots/03_album.png" width="205" alt="Album Track List" /> | <img src="docs/screenshots/04_player.png" width="205" alt="Fullscreen Player" /> |
 
-### Collections, Parental Guardrails & Cloud Management
+### Collision-Free Collections, Custom Cover Picker & Cold-Start Splash
 
-| 2-Level Collection | Parental Control | Cloud Sources | Bedtime Rest Mode |
+| 2-Level Collection | Manual Cover Picker | Storybook Splash Screen | Parental Control |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/02_collection.png" width="210" alt="2-Level Collection" /> | <img src="docs/screenshots/05_parent_control.png" width="210" alt="Parental Control" /> | <img src="docs/screenshots/06_cloud_sources.png" width="210" alt="Cloud Sources" /> | <img src="docs/screenshots/07_rest_mode.png" width="210" alt="Bedtime Rest Screen" /> |
+| <img src="docs/screenshots/02_collection.png" width="205" alt="2-Level Collection" /> | <img src="docs/screenshots/09_cover_picker.png" width="205" alt="Manual Cover Picker" /> | <img src="docs/screenshots/10_splash.png" width="205" alt="Storybook Splash Screen" /> | <img src="docs/screenshots/05_parent_control.png" width="205" alt="Parental Control" /> |
+
+### Cloud Drive Sources & Bedtime Guardrails
+
+| Cloud Sources | Bedtime Rest Mode |
+| :---: | :---: |
+| <img src="docs/screenshots/06_cloud_sources.png" width="205" alt="Cloud Sources" /> | <img src="docs/screenshots/07_rest_mode.png" width="205" alt="Bedtime Rest Screen" /> |
 
 ---
 
 ## 🌟 Key Features
 
-### 1. Archival-Paper Aesthetic & Watercolor Picture-Book Covers
+### 1. Eric Carle Collage Covers × Anti-Collision × Custom Cover Picker
 - **Calm, Low-Stimulation Palette**: 85% warm archival cotton paper (`#F6F3EC`), 10% twilight indigo (`#233656`), and 5% moonlit amber gold (`#E6AD42`), paired with full Dark Mode (`values-night`) and a landscape player layout.
-- **8 Bespoke Watercolor Picture-Book Covers**: Cloud and local story folders rarely ship with matching artwork. TingStory includes 8 text-free hand-painted gouache & watercolor nature/woodland/animal illustrations (Starry Bears, Ocean Boat Fox, Misty Fawn, Forest Cottage, Moonlit Owl, Cloud Whale, Autumn Squirrel, and Lantern Bunny) presented in borderless picture-book gallery cards with harmonized pastel pills, deterministically mapped via FNV-1a hash across the entire app. Any local `cover.jpg` / `cover.png` / `cover.webp` / `folder.jpg` automatically takes priority.
+- **16 Hand-Painted Tissue-Paper Collage Covers**: Inspired by classic Eric Carle picture-book art, TingStory ships with 15 day-and-night text-free collage illustrations (Blue Whale, Moonlit Fox, Sunburst Lion, Hot Air Balloon, Night Owl, Butterfly, Red Sailboat, Starry Giraffe, Space Rocket, Umbrella Elephant, Colorful Rooster, Rooftop Cat, Toy Train, Arctic Penguin, Rainbow Castle) plus a dedicated Bunny & Bear Heart Favorites cover.
+- **List-Level Anti-Collision Assignment**: Uses an 8-slot sliding-window LRU allocator across the Home shelf and every 2-level collection (also avoiding the collection's pinned header cover), guaranteeing zero adjacent or viewport collisions while staying 100% consistent across Home, Collection, Album, Continue Banner, Mini-Player, and Fullscreen Player.
+- **Manual Cover Picker (15 Built-in + Phone Gallery Crop)**: Long-press any book/collection card or tap the hero cover inside an Album/Collection to open the warm-paper Cover Picker sheet—swap among all 15 built-in collage covers in one tap, pick any real book cover from your phone gallery (auto-cropped to `640×640` WebP in private storage, even for cloud-mounted albums), or reset to auto-allocation. Local `cover.jpg/png/webp` files continue to work automatically.
 
-### 2. Physics-Based Spring Motion (`MotionKit`)
-- **Analytical Damped Springs**: Four tuned presets (`snap`, `glide`, `flow`, `pop`) animating only GPU-composited properties (`translation`, `scale`, `alpha`, `elevation`) and respecting the Android system "Remove animations" preference.
-- **Tactile Feedback**: The player cover gently lifts while playing and settles on pause; track switches slide directionally; bottom tab pills pop softly; favoriting pops with haptic confirmation; the 12-segment parental daily gauge fills with staggered spring motion.
+### 2. Storybook Splash Screen, Custom Warm-Paper Dialogs & Spring Motion (`MotionKit`)
+- **Zero-Flash Brand Splash**: Powered by AndroidX `core-splashscreen` in both light and dark modes, smoothly revealing a bespoke sleeping-fox collage brand screen (`~0.72s` gentle fade) on cold start only—hot starts and Home returns incur zero delay.
+- **Unified Storybook Notices & Sheets**: Replaced all stock Android Snackbars and system alert dialogs with custom twilight-indigo floating pills (`StoryNotice`), a built-in 0–9 tactile PIN keypad BottomSheet (`StoryDialogs`), and warm-paper Sleep Timer & Playlist sheets.
+- **Analytical Damped Springs**: Four tuned presets (`snap`, `glide`, `flow`, `pop`) running on GPU-composited properties and honoring Android's "Remove animations" accessibility setting.
 
-### 3. Kid-Friendly Bottom Tabs & 2-Level Collections
-- **Full-Width Bottom Navigation (`Bookshelf` | `Favorites`)**: Oversized 50/50 tap targets tailored for young children, pairing twilight indigo for the bookshelf with soft coral-rose for Favorites. The dedicated Favorites tab features a Lantern Bunny hero card, one-tap Play All, Undo on removal, and a friendly empty state—keeping the main bookshelf purely for real albums and collections.
-- **2-Level Collections**: Organize series as `Collection → Sub-Album → Episodes`, with stacked-pages cover cues and automatic last-listened sub-album resume.
-- **Safe Launcher Without Breaking Lock Screen**: Runs as the default Home screen and blocks accidental back-key exits while preserving normal power-button screen-off and lock-screen controls.
+### 3. Kid-Friendly Bottom Tabs, Dual Favorites & Dual Launcher Architecture
+- **Full-Width Bottom Navigation (`Bookshelf` | `Favorites`)**: Oversized 50/50 tap targets supporting **both whole books/collections and individual episode favorites** in one unified Favorites tab with one-tap Play All and Undo on removal.
+- **2-Level Collections**: Organize series as `Collection → Sub-Album → Episodes` with automatic last-listened sub-album resume.
+- **Visible in Recent Apps + Optional Kids' Home Launcher**: Standard app entry (`StoriesActivity`) and Home Launcher entry (`HomeLauncherActivity`) are decoupled—launching from the icon shows normally in Android Recent Apps for easy switching/locking/closing, while parents can still opt into dedicated Home Launcher mode in System Settings without blocking power-button screen-off.
 
 ### 4. Media3 (ExoPlayer) Continuous Playback & Offline Cache
 - **Screen-Off Continuity**: Foreground playback service with `MediaSession` and `WakeLock` keeps chapters advancing reliably with the screen off.
@@ -105,7 +114,7 @@ Connect via USB with Developer Options & USB Debugging enabled:
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 
 # 2. Set as default Home Launcher
-adb shell cmd package set-home-activity com.storybox.launcher/.MainActivity
+adb shell cmd package set-home-activity com.storybox.launcher/.HomeLauncherActivity
 
 # 3. (Recommended) Exempt from battery optimization for reliable screen-off playback
 adb shell dumpsys deviceidle whitelist +com.storybox.launcher

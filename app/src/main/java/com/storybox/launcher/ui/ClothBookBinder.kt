@@ -22,8 +22,9 @@ object ClothBookBinder {
 
         b.vStackEdge.visibility = if (album.isCollection) View.VISIBLE else View.GONE
 
-        // 本地 cover.jpg 等实图优先，否则使用稳定映射的水彩绘本森林/动物/景色插画
-        val realCover = ClothBookStyle.loadLocalCover(album.coverFilePath, maxDimPx = 480)
+        // 优先级：用户手选相册图 > 用户手选内置拼贴图 > 本地 cover.jpg > 防碰撞自动分配拼贴图
+        val effectiveFile = ClothBookStyle.resolveEffectiveCoverFile(album.dirPath, album.coverFilePath)
+        val realCover = ClothBookStyle.loadLocalCover(effectiveFile, maxDimPx = 480)
         b.ivCoverArt.clearColorFilter()
         b.ivCoverArt.scaleType = ImageView.ScaleType.CENTER_CROP
         if (realCover != null) {
@@ -62,7 +63,7 @@ object ClothBookBinder {
     }
 
     /**
-     * 统一绑定专辑页、合集页与全屏播放器的绘本大封面（本地实图优先，缺省展示对应水彩插画）。
+     * 统一绑定专辑页、合集页与全屏播放器的绘本大封面（本地实图优先，缺省展示对应北欧几何插画）。
      */
     fun bindHeroCover(
         container: View,
@@ -72,17 +73,19 @@ object ClothBookBinder {
         isFavorites: Boolean = false,
         isCollection: Boolean = false,
         cornerRadiusDp: Float = 18f,
-        maxDimPx: Int = 680
+        maxDimPx: Int = 680,
+        albumPath: String? = null
     ) {
         val ctx = container.context
-        val palette = ClothBookStyle.forAlbumName(rawAlbumName, isFavorites, isCollection)
+        val palette = ClothBookStyle.forAlbumName(rawAlbumName, isFavorites, isCollection, albumPath)
         container.background = ClothBookStyle.buildRoundedContainerDrawable(ctx, palette, cornerRadiusDp)
         container.clipToOutline = true
 
         coverView.visibility = View.VISIBLE
         coverView.clearColorFilter()
         coverView.scaleType = ImageView.ScaleType.CENTER_CROP
-        val realCover = ClothBookStyle.loadLocalCover(coverFilePath, maxDimPx = maxDimPx)
+        val effectiveFile = ClothBookStyle.resolveEffectiveCoverFile(albumPath, coverFilePath)
+        val realCover = ClothBookStyle.loadLocalCover(effectiveFile, maxDimPx = maxDimPx)
         if (realCover != null) {
             coverView.setImageBitmap(realCover)
         } else {
@@ -91,7 +94,7 @@ object ClothBookBinder {
     }
 
     /**
-     * 统一绑定首页续播条与底部迷你播放器的圆角水彩缩略图。
+     * 统一绑定首页续播条与底部迷你播放器的圆角绘本缩略图。
      */
     fun bindMiniThumb(
         container: View,
@@ -99,7 +102,8 @@ object ClothBookBinder {
         rawAlbumName: String,
         coverFilePath: String? = null,
         isFavorites: Boolean = false,
-        isCollection: Boolean = false
+        isCollection: Boolean = false,
+        albumPath: String? = null
     ) {
         bindHeroCover(
             container = container,
@@ -109,7 +113,8 @@ object ClothBookBinder {
             isFavorites = isFavorites,
             isCollection = isCollection,
             cornerRadiusDp = 12f,
-            maxDimPx = 200
+            maxDimPx = 200,
+            albumPath = albumPath
         )
     }
 }

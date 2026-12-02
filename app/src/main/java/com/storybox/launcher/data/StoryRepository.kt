@@ -254,7 +254,11 @@ object StoryRepository {
             }
         }
 
-        // 3. 单独构建并缓存「宝贝最爱」单集精选与整本故事书收藏（由首页底部「宝贝最爱」Tab 专属展示）
+        // 3. 同步用户手动自定义封面，并按当前书架与各合集的展示顺序统一计算防碰撞封面映射
+        ClothBookStyle.syncCustomCovers(prefs)
+        ClothBookStyle.assignCoversForShelves(albums)
+
+        // 4. 单独构建并缓存「宝贝最爱」单集精选与整本故事书收藏（由首页底部「宝贝最爱」Tab 专属展示）
         cachedAlbums = albums
         cachedFavoritesAlbum = buildFavoritesAlbum(albums, prefs)
         cachedFavoriteBooks = buildFavoriteBooks(albums, prefs)

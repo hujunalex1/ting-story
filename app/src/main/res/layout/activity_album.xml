@@ -219,7 +219,7 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@string/cd_album_cover"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/cover_scene_starry_bears" />
+                    android:src="@drawable/cover_carle_01_whale_sun" />
             </FrameLayout>
 
             <LinearLayout

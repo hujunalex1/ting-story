@@ -3,6 +3,7 @@ package com.storybox.launcher.ui
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -12,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -488,6 +490,227 @@ object StoryDialogs {
         dialog.show()
     }
 
+    /**
+     * 暖棉纸风格「更换故事封面」底部抽屉：
+     * - 5×3 网格直接展示内置 15 套艾瑞·卡尔拼贴绘本插画，轻点立即生效；
+     * - 底部提供「从手机相册选图」（支持任意网盘/本地故事书自定义真实书封）；
+     * - 若已手动覆盖，自动显示「恢复自动分配」一键还原。
+     */
+    fun showCoverPickerSheet(
+        context: Context,
+        albumTitle: String,
+        selectedPresetIndex: Int,
+        hasCustomOverride: Boolean,
+        onSelectPreset: (Int) -> Unit,
+        onPickFromGallery: () -> Unit,
+        onResetToAuto: () -> Unit
+    ) {
+        val dialog = createRoundedSheetDialog(context)
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            setBackgroundResource(R.drawable.bg_sheet_surface)
+        }
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(context.dp(20), context.dp(12), context.dp(20), context.dp(20))
+        }
+        applySheetBottomInsets(root, context.dp(20))
+
+        root.addView(buildDragHandle(context))
+
+        val tvTitle = TextView(context).apply {
+            text = "更换故事封面"
+            setTextColor(ContextCompat.getColor(context, R.color.ink_primary))
+            textSize = 19f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = context.dp(14) }
+        }
+        root.addView(tvTitle)
+
+        val tvSub = TextView(context).apply {
+            text = albumTitle
+            setTextColor(ContextCompat.getColor(context, R.color.ink_secondary))
+            textSize = 13f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = context.dp(4) }
+        }
+        root.addView(tvSub)
+
+        val tvSection = TextView(context).apply {
+            text = "选择内置拼贴绘本封面（点选立即生效）"
+            setTextColor(ContextCompat.getColor(context, R.color.ink_secondary))
+            textSize = 12.5f
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = context.dp(16) }
+        }
+        root.addView(tvSection)
+
+        val presets = ClothBookStyle.PRESET_PALETTES
+        val cols = 5
+        val gapPx = context.dp(8)
+        val screenW = context.resources.displayMetrics.widthPixels
+        val tileSize = ((screenW - context.dp(40) - gapPx * (cols - 1)) / cols).coerceIn(context.dp(48), context.dp(88))
+
+        val grid = GridLayout(context).apply {
+            columnCount = cols
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = context.dp(10) }
+        }
+
+        val activeBorderColor = ContextCompat.getColor(context, R.color.accent_primary)
+        val badgeCheckTint = ContextCompat.getColor(context, R.color.accent_amber)
+        val subtleBorderColor = ContextCompat.getColor(context, R.color.outline_subtle)
+
+        presets.forEachIndexed { idx, palette ->
+            val col = idx % cols
+            val row = idx / cols
+            val isSelected = idx == selectedPresetIndex
+
+            val tile = FrameLayout(context).apply {
+                background = GradientDrawable().apply {
+                    cornerRadius = context.dp(12).toFloat()
+                    setColor(ContextCompat.getColor(context, R.color.surface_container))
+                }
+                clipToOutline = true
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = tileSize
+                    height = tileSize
+                    marginEnd = if (col < cols - 1) gapPx else 0
+                    topMargin = if (row > 0) gapPx else 0
+                }
+                applyTactilePress(pressedScale = 0.93f)
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    dialog.dismiss()
+                    onSelectPreset(idx)
+                }
+            }
+
+            val iv = ImageView(context).apply {
+                setImageResource(palette.coverSceneRes)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            }
+            tile.addView(iv)
+
+            // 选中态外圈描边 + 右下角金勾角标
+            val strokeOverlay = View(context).apply {
+                background = GradientDrawable().apply {
+                    cornerRadius = context.dp(12).toFloat()
+                    setColor(Color.TRANSPARENT)
+                    setStroke(
+                        if (isSelected) context.dp(3) else context.dp(1),
+                        if (isSelected) activeBorderColor else subtleBorderColor
+                    )
+                }
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            }
+            tile.addView(strokeOverlay)
+
+            if (isSelected) {
+                val badge = FrameLayout(context).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(activeBorderColor)
+                    }
+                    layoutParams = FrameLayout.LayoutParams(
+                        context.dp(20),
+                        context.dp(20),
+                        Gravity.BOTTOM or Gravity.END
+                    ).apply {
+                        marginEnd = context.dp(5)
+                        bottomMargin = context.dp(5)
+                    }
+                }
+                val check = ImageView(context).apply {
+                    setImageResource(R.drawable.ic_check)
+                    setColorFilter(badgeCheckTint)
+                    layoutParams = FrameLayout.LayoutParams(context.dp(12), context.dp(12), Gravity.CENTER)
+                }
+                badge.addView(check)
+                tile.addView(badge)
+            }
+
+            grid.addView(tile)
+        }
+        root.addView(grid)
+
+        // 主按钮：从手机相册选图
+        val btnGallery = TextView(context).apply {
+            text = "从手机相册选择图片"
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(context, R.color.ink_on_primary))
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = context.dp(24).toFloat()
+                setColor(ContextCompat.getColor(context, R.color.accent_primary))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                context.dp(48)
+            ).apply { topMargin = context.dp(18) }
+            applyTactilePress(pressedScale = 0.97f)
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                dialog.dismiss()
+                onPickFromGallery()
+            }
+        }
+        root.addView(btnGallery)
+
+        // 若已手动覆盖，提供「恢复自动分配」次按钮
+        if (hasCustomOverride) {
+            val btnReset = TextView(context).apply {
+                text = "恢复自动分配封面"
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(context, R.color.ink_primary))
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    cornerRadius = context.dp(22).toFloat()
+                    setColor(ContextCompat.getColor(context, R.color.surface_container_low))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    context.dp(44)
+                ).apply { topMargin = context.dp(10) }
+                applyTactilePress(pressedScale = 0.97f)
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    dialog.dismiss()
+                    onResetToAuto()
+                }
+            }
+            root.addView(btnReset)
+        }
+
+        scroll.addView(root)
+        dialog.setContentView(scroll)
+        expandSheetDialog(dialog)
+        dialog.show()
+    }
+
     private fun createRoundedSheetDialog(context: Context): BottomSheetDialog {
         return BottomSheetDialog(context).apply {
             setOnShowListener {
@@ -507,11 +730,12 @@ object StoryDialogs {
             cornerRadius = context.dp(99).toFloat()
             setColor(ContextCompat.getColor(context, R.color.outline_subtle))
         }
-        layoutParams = FrameLayout.LayoutParams(
+        layoutParams = LinearLayout.LayoutParams(
             context.dp(38),
-            context.dp(4),
-            Gravity.CENTER_HORIZONTAL
-        )
+            context.dp(4)
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
     }
 
     private fun applySheetBottomInsets(view: View, baseBottomPx: Int) {

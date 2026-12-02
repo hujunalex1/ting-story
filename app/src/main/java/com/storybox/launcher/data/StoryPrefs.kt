@@ -230,6 +230,39 @@ class StoryPrefs(context: Context) {
         return next
     }
 
+    // --- 自定义封面覆盖（"preset:<idx>" 或 "file:<path>"，按 albumPath 持久化） ---
+    fun getCustomCovers(): Map<String, String> {
+        val json = prefs.getString("custom_covers_json", null) ?: return emptyMap()
+        return try {
+            val type = object : TypeToken<Map<String, String>>() {}.type
+            val raw: Map<String, String>? = gson.fromJson(json, type)
+            raw?.filterKeys { it.isNotEmpty() }?.filterValues { it.isNotEmpty() }.orEmpty()
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun getCustomCover(albumPath: String): String? = getCustomCovers()[albumPath]
+
+    fun setCustomCoverPreset(albumPath: String, presetIndex: Int) {
+        val map = getCustomCovers().toMutableMap()
+        map[albumPath] = "preset:$presetIndex"
+        prefs.edit().putString("custom_covers_json", gson.toJson(map)).apply()
+    }
+
+    fun setCustomCoverFile(albumPath: String, filePath: String) {
+        val map = getCustomCovers().toMutableMap()
+        map[albumPath] = "file:$filePath"
+        prefs.edit().putString("custom_covers_json", gson.toJson(map)).apply()
+    }
+
+    fun clearCustomCover(albumPath: String) {
+        val map = getCustomCovers().toMutableMap()
+        if (map.remove(albumPath) != null) {
+            prefs.edit().putString("custom_covers_json", gson.toJson(map)).apply()
+        }
+    }
+
     private fun todayDateStr(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 

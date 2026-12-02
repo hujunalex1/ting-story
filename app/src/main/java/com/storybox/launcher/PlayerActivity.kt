@@ -158,7 +158,7 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             else -> ""
         }
 
-        // 1:1 水彩绘本大封面（若本地目录含真实封面图则自动优先展示）
+        // 1:1 绘本大封面（若本地目录含真实封面图则自动优先展示）
         com.storybox.launcher.ui.ClothBookBinder.bindHeroCover(
             container = binding.coverCardRoot,
             coverView = binding.ivCoverArt,
@@ -166,7 +166,8 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             coverFilePath = cachedAlbum?.coverFilePath,
             isFavorites = isFavorites,
             cornerRadiusDp = 24f,
-            maxDimPx = 680
+            maxDimPx = 680,
+            albumPath = track?.albumPath
         )
 
         // 顶部柔和离线缓存/加载状态

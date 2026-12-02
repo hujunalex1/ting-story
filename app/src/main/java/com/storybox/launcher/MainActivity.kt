@@ -16,9 +16,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -28,6 +30,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.storybox.launcher.data.CustomCoverStore
 import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.databinding.ActivityMainBinding
 import com.storybox.launcher.databinding.ItemAlbumCardBinding
@@ -36,6 +39,7 @@ import com.storybox.launcher.model.StoryAlbum
 import com.storybox.launcher.model.StoryTrack
 import com.storybox.launcher.service.StoryPlaybackService
 import com.storybox.launcher.ui.ClothBookBinder
+import com.storybox.launcher.ui.ClothBookStyle
 import com.storybox.launcher.ui.MotionKit
 import com.storybox.launcher.ui.StoryDialogs
 import com.storybox.launcher.ui.StoryNotice
@@ -44,15 +48,18 @@ import com.storybox.launcher.ui.UiHelpers.applyTactilePress
 import com.storybox.launcher.ui.UiHelpers.dp
 import com.storybox.launcher.ui.UiHelpers.formatDurationMs
 import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
+open class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
     companion object {
         private const val TAB_SHELF = 0
         private const val TAB_FAVORITES = 1
         private const val STATE_SELECTED_TAB = "state_selected_tab"
+        private var hasShownColdSplash = false
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -63,6 +70,26 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     private var selectedTab: Int = TAB_SHELF
     private lateinit var albumAdapter: AlbumAdapter
     private lateinit var favoriteBooksAdapter: AlbumAdapter
+    private var pendingCoverAlbumPath: String? = null
+
+    private val pickCoverLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val targetPath = pendingCoverAlbumPath
+        pendingCoverAlbumPath = null
+        if (uri == null || targetPath.isNullOrEmpty()) return@registerForActivityResult
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                CustomCoverStore.saveFromGalleryUri(this@MainActivity, prefs, targetPath, uri)
+            }
+            if (saved != null) {
+                albumAdapter.notifyDataSetChanged()
+                favoriteBooksAdapter.notifyDataSetChanged()
+                refreshUi()
+                StoryNotice.show(binding.homeRoot, "已更新自定义封面", anchorView = binding.bottomNavBar)
+            } else {
+                StoryNotice.show(binding.homeRoot, "读取图片失败，请换一张试试", tone = StoryNotice.Tone.ERROR, anchorView = binding.bottomNavBar)
+            }
+        }
+    }
     private lateinit var favoritesAdapter: FavoritesAdapter
     private var playbackService: StoryPlaybackService? = null
     private var bound = false
@@ -86,9 +113,19 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        splashScreen.setOnExitAnimationListener { provider -> provider.remove() }
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val shouldShowColdSplash = savedInstanceState == null && !hasShownColdSplash
+        if (shouldShowColdSplash) {
+            hasShownColdSplash = true
+            startColdSplashOverlay()
+        } else {
+            binding.splashOverlay.visibility = View.GONE
+        }
 
         selectedTab = savedInstanceState?.getInt(STATE_SELECTED_TAB, TAB_SHELF) ?: TAB_SHELF
 
@@ -119,7 +156,10 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             else -> 2
         }
         binding.rvAlbums.layoutManager = GridLayoutManager(this, spanCount)
-        albumAdapter = AlbumAdapter(onClick = { album -> openAlbumOrCollection(album) })
+        albumAdapter = AlbumAdapter(
+            onClick = { album -> openAlbumOrCollection(album) },
+            onLongClick = { album -> openCoverPicker(album) }
+        )
         binding.rvAlbums.adapter = albumAdapter
 
         // 「宝贝最爱」：整本故事书水彩卡片网格 + 单集收藏列表
@@ -364,6 +404,109 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             .start()
     }
 
+    private fun startColdSplashOverlay() {
+        val overlay = binding.splashOverlay
+        val baseBottom = overlay.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(overlay) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            v.updatePadding(bottom = baseBottom + nav.bottom)
+            insets
+        }
+        overlay.visibility = View.VISIBLE
+        overlay.alpha = 1f
+        overlay.scaleX = 1f
+        overlay.scaleY = 1f
+
+        val reduced = UiHelpers.isReduceMotionEnabled(this)
+        if (!reduced) {
+            val risePx = dp(10).toFloat()
+            binding.splashArtCard.alpha = 0f
+            binding.splashArtCard.scaleX = 0.92f
+            binding.splashArtCard.scaleY = 0.92f
+            binding.splashArtCard.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(260L)
+                .setInterpolator(MotionKit.SPRING_POP)
+                .start()
+
+            binding.tvSplashTitle.alpha = 0f
+            binding.tvSplashTitle.translationY = risePx
+            binding.tvSplashTitle.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(60L)
+                .setDuration(240L)
+                .setInterpolator(MotionKit.EASE_OUT)
+                .start()
+
+            binding.tvSplashSub.alpha = 0f
+            binding.tvSplashSub.translationY = risePx
+            binding.tvSplashSub.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(110L)
+                .setDuration(240L)
+                .setInterpolator(MotionKit.EASE_OUT)
+                .start()
+        }
+
+        // 保持轻仪式感 ~720ms（同时后台已完成书架加载），再柔和淡出露出书架
+        overlay.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            if (reduced) {
+                overlay.animate()
+                    .alpha(0f)
+                    .setDuration(140L)
+                    .withEndAction { overlay.visibility = View.GONE }
+                    .start()
+            } else {
+                overlay.animate()
+                    .alpha(0f)
+                    .scaleX(1.03f)
+                    .scaleY(1.03f)
+                    .setDuration(280L)
+                    .setInterpolator(MotionKit.EASE_EXIT)
+                    .withEndAction {
+                        overlay.visibility = View.GONE
+                        overlay.scaleX = 1f
+                        overlay.scaleY = 1f
+                    }
+                    .start()
+            }
+        }, 720L)
+    }
+
+    private fun openCoverPicker(album: StoryAlbum) {
+        if (album.dirPath == StoryRepository.FAVORITES_ALBUM_PATH) return
+        val cleanTitle = StoryRepository.cleanAlbumDisplayName(album.name)
+        StoryDialogs.showCoverPickerSheet(
+            context = this,
+            albumTitle = cleanTitle,
+            selectedPresetIndex = ClothBookStyle.resolveCurrentPresetIndex(album.dirPath, album.name),
+            hasCustomOverride = ClothBookStyle.hasCustomOverride(album.dirPath),
+            onSelectPreset = { presetIdx ->
+                CustomCoverStore.selectBuiltinPreset(prefs, album.dirPath, presetIdx)
+                albumAdapter.notifyDataSetChanged()
+                favoriteBooksAdapter.notifyDataSetChanged()
+                refreshUi()
+                StoryNotice.show(binding.homeRoot, "已更换「$cleanTitle」封面", anchorView = binding.bottomNavBar)
+            },
+            onPickFromGallery = {
+                pendingCoverAlbumPath = album.dirPath
+                pickCoverLauncher.launch("image/*")
+            },
+            onResetToAuto = {
+                CustomCoverStore.resetToAuto(prefs, album.dirPath)
+                albumAdapter.notifyDataSetChanged()
+                favoriteBooksAdapter.notifyDataSetChanged()
+                refreshUi()
+                StoryNotice.show(binding.homeRoot, "已恢复自动分配封面", anchorView = binding.bottomNavBar)
+            }
+        )
+    }
+
     private fun showParentLockTooltip() {
         val tip = binding.tvParentLockTooltip
         tip.removeCallbacks(hideTooltipRunnable)
@@ -585,7 +728,8 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                 imageView = binding.ivContinueEmblem,
                 rawAlbumName = lastAlbum ?: cleanAlbum,
                 coverFilePath = cachedContinueAlbum?.coverFilePath,
-                isFavorites = lastAlbumPath == StoryRepository.FAVORITES_ALBUM_PATH
+                isFavorites = lastAlbumPath == StoryRepository.FAVORITES_ALBUM_PATH,
+                albumPath = lastAlbumPath
             )
             MotionKit.animatePlayPauseIconChange(
                 binding.btnContinuePlay,

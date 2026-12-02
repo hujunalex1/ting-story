@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Theme.StoryBox.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/surface_canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
+        <item name="postSplashScreenTheme">@style/Theme.StoryBox</item>
+    </style>
+
     <style name="Theme.StoryBox" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent_primary</item>
         <item name="colorOnPrimary">@color/ink_on_primary</item>
