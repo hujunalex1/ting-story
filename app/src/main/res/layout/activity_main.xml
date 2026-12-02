@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/surface_canvas">
 
-    <!-- 主内容区 -->
+    <!-- 主内容区（顶部固定问候栏 + 中间双 Tab 内容切换 + 底部全宽导航栏） -->
     <LinearLayout
         android:id="@+id/mainContent"
         android:layout_width="match_parent"
@@ -75,194 +75,527 @@
                 app:tint="@color/ink_secondary" />
         </LinearLayout>
 
-        <!-- 唯一 10% 重色视觉锚点：静谧星夜蓝实体故事机续播条 -->
-        <LinearLayout
-            android:id="@+id/continueCard"
+        <!-- 中间主区域：Tab 1（故事架）与 Tab 2（宝贝最爱） -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="22dp"
-            android:layout_marginBottom="20dp"
-            android:background="@drawable/bg_continue_banner"
-            android:elevation="5dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="15dp"
-            android:paddingVertical="14dp"
-            android:visibility="gone">
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
-            <!-- 迷你水彩绘本封面缩略图 -->
-            <FrameLayout
-                android:id="@+id/continueThumbBox"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:elevation="2dp"
-                android:outlineProvider="background">
-
-                <ImageView
-                    android:id="@+id/ivContinueEmblem"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/cover_scene_starry_bears" />
-            </FrameLayout>
-
+            <!-- Tab 1：纯净水彩故事架 -->
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="13dp"
-                android:layout_weight="1"
+                android:id="@+id/shelfTabContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:orientation="vertical">
 
+                <!-- 唯一 10% 重色视觉锚点：静谧星夜蓝实体故事机续播条 -->
                 <LinearLayout
+                    android:id="@+id/continueCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="22dp"
+                    android:layout_marginBottom="18dp"
+                    android:background="@drawable/bg_continue_banner"
+                    android:elevation="5dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="15dp"
+                    android:paddingVertical="14dp"
+                    android:visibility="gone">
 
-                    <ImageView
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_waveform"
-                        app:tint="@color/accent_amber" />
+                    <!-- 迷你水彩绘本封面缩略图 -->
+                    <FrameLayout
+                        android:id="@+id/continueThumbBox"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:elevation="2dp"
+                        android:outlineProvider="background">
 
-                    <TextView
-                        android:id="@+id/tvContinueLabel"
+                        <ImageView
+                            android:id="@+id/ivContinueEmblem"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/cover_scene_starry_bears" />
+                    </FrameLayout>
+
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
+                        android:layout_marginStart="13dp"
                         android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/continue_last_listen"
-                        android:textColor="@color/ink_on_banner_secondary"
-                        android:textSize="12sp" />
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_waveform"
+                                app:tint="@color/accent_amber" />
+
+                            <TextView
+                                android:id="@+id/tvContinueLabel"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/continue_last_listen"
+                                android:textColor="@color/ink_on_banner_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvContinueTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/ink_on_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ProgressBar
+                                android:id="@+id/progressContinue"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="0dp"
+                                android:layout_height="4dp"
+                                android:layout_weight="1"
+                                android:max="100"
+                                android:progress="0"
+                                android:progressBackgroundTint="@color/storybox_track_bg"
+                                android:progressTint="@color/accent_amber" />
+
+                            <TextView
+                                android:id="@+id/tvContinueAlbum"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:fontFeatureSettings="tnum"
+                                android:textColor="@color/ink_on_banner_secondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btnContinuePlay"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="12dp"
+                        android:background="@drawable/bg_circle_cream"
+                        android:contentDescription="@string/cd_play"
+                        android:elevation="2dp"
+                        android:padding="13dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_play"
+                        app:tint="@color/accent_primary" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvContinueTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/ink_on_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
+                <!-- 故事架分组标题 + 册数统计 -->
                 <LinearLayout
+                    android:id="@+id/shelfHeaderRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ProgressBar
-                        android:id="@+id/progressContinue"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="0dp"
-                        android:layout_height="4dp"
-                        android:layout_weight="1"
-                        android:max="100"
-                        android:progress="0"
-                        android:progressBackgroundTint="@color/storybox_track_bg"
-                        android:progressTint="@color/accent_amber" />
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="22dp"
+                    android:paddingBottom="6dp">
 
                     <TextView
-                        android:id="@+id/tvContinueAlbum"
+                        android:id="@+id/tvShelfHeader"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/my_story_shelf"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvShelfCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
                         android:fontFeatureSettings="tnum"
-                        android:textColor="@color/ink_on_banner_secondary"
-                        android:textSize="11.5sp" />
+                        android:textColor="@color/ink_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- 自适应多列水彩绘本书架网格（16+6=22dp 与顶部对齐） -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvAlbums"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="16dp"
+                    android:paddingBottom="16dp" />
+
+                <!-- 书架空状态提示 -->
+                <LinearLayout
+                    android:id="@+id/emptyStateContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="32dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:alpha="0.45"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_emblem_book"
+                        app:tint="@color/accent_primary" />
+
+                    <TextView
+                        android:id="@+id/tvEmptyHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.4"
+                        android:text="@string/empty_stories_hint"
+                        android:textAppearance="@style/TextAppearance.CloudEar.BodyLarge"
+                        android:textColor="@color/ink_secondary" />
                 </LinearLayout>
             </LinearLayout>
 
-            <ImageButton
-                android:id="@+id/btnContinuePlay"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="12dp"
-                android:background="@drawable/bg_circle_cream"
-                android:contentDescription="@string/cd_play"
-                android:elevation="2dp"
-                android:padding="13dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_play"
-                app:tint="@color/accent_primary" />
-        </LinearLayout>
+            <!-- Tab 2：宝贝最爱专属页（列表态 + 暖灯小兔空状态） -->
+            <FrameLayout
+                android:id="@+id/favoritesTabContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone">
 
-        <!-- 故事架分组标题 + 册数统计 -->
+                <!-- 列表态：暖灯小兔主角卡 + 收藏单集列表 -->
+                <LinearLayout
+                    android:id="@+id/favoritesContentGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/favHeroCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="22dp"
+                        android:layout_marginBottom="16dp"
+                        app:cardBackgroundColor="@color/surface_container"
+                        app:cardCornerRadius="22dp"
+                        app:cardElevation="3dp"
+                        app:strokeWidth="0dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="14dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:layout_width="96dp"
+                                android:layout_height="96dp"
+                                app:cardBackgroundColor="@color/cloth_rose_start"
+                                app:cardCornerRadius="16dp"
+                                app:cardElevation="3dp"
+                                app:strokeWidth="0dp">
+
+                                <ImageView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:contentDescription="@string/nav_tab_favorites"
+                                    android:scaleType="centerCrop"
+                                    android:src="@drawable/cover_scene_bunny_lantern" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="15dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_nav_pill_fav"
+                                    android:paddingHorizontal="9dp"
+                                    android:paddingVertical="3dp"
+                                    android:text="@string/favorites_badge_tag"
+                                    android:textColor="@color/cloth_rose_ink"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="5dp"
+                                    android:text="@string/nav_tab_favorites"
+                                    android:textColor="@color/ink_primary"
+                                    android:textSize="19sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvFavSubtitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:fontFeatureSettings="tnum"
+                                    android:maxLines="1"
+                                    android:textColor="@color/ink_secondary"
+                                    android:textSize="12.5sp" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnFavPlayAll"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="10dp"
+                                    android:background="@drawable/bg_play_all_btn"
+                                    android:clickable="true"
+                                    android:elevation="2dp"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:minHeight="38dp"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="16dp"
+                                    android:paddingVertical="8dp">
+
+                                    <ImageView
+                                        android:layout_width="13dp"
+                                        android:layout_height="13dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_play"
+                                        app:tint="@color/ink_on_primary" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:text="@string/favorites_play_all"
+                                        android:textColor="@color/ink_on_primary"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="22dp"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/favorites_list_title"
+                            android:textColor="@color/ink_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/favorites_list_hint"
+                            android:textColor="@color/ink_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvFavorites"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:paddingHorizontal="12dp"
+                        android:paddingBottom="16dp" />
+                </LinearLayout>
+
+                <!-- 收藏空状态：暖灯小兔圆形水彩插画 + 一键跳回故事架 -->
+                <LinearLayout
+                    android:id="@+id/favoritesEmptyContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="38dp"
+                    android:paddingBottom="36dp"
+                    android:visibility="gone">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="168dp"
+                        android:layout_height="168dp"
+                        app:cardBackgroundColor="@color/cloth_rose_start"
+                        app:cardCornerRadius="84dp"
+                        app:cardElevation="6dp"
+                        app:strokeColor="@color/surface_container"
+                        app:strokeWidth="4dp">
+
+                        <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/nav_tab_favorites"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/cover_scene_bunny_lantern" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:gravity="center"
+                        android:text="@string/favorites_empty_title"
+                        android:textColor="@color/ink_primary"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.5"
+                        android:text="@string/favorites_empty_desc"
+                        android:textColor="@color/ink_secondary"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGoToShelf"
+                        style="@style/Widget.CloudEar.Button.Filled"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:paddingHorizontal="28dp"
+                        android:text="@string/favorites_go_shelf" />
+                </LinearLayout>
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- 传统全宽低龄友好底部导航栏（超大触控区 + 柔和双色胶囊选中态） -->
         <LinearLayout
-            android:id="@+id/shelfHeaderRow"
+            android:id="@+id/bottomNavBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="22dp"
-            android:paddingBottom="6dp">
+            android:background="@color/surface_container"
+            android:elevation="8dp"
+            android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvShelfHeader"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/my_story_shelf"
-                android:textColor="@color/ink_primary"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/outline_subtle" />
 
-            <TextView
-                android:id="@+id/tvShelfCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFeatureSettings="tnum"
-                android:textColor="@color/ink_secondary"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- 自适应多列水彩绘本书架网格（16+6=22dp 与顶部对齐） -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvAlbums"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="24dp" />
-
-        <!-- 空状态提示 -->
-        <LinearLayout
-            android:id="@+id/emptyStateContainer"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:alpha="0.45"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_emblem_book"
-                app:tint="@color/accent_primary" />
-
-            <TextView
-                android:id="@+id/tvEmptyHint"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:lineSpacingMultiplier="1.4"
-                android:text="@string/empty_stories_hint"
-                android:textAppearance="@style/TextAppearance.CloudEar.BodyLarge"
-                android:textColor="@color/ink_secondary" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="10dp">
+
+                <LinearLayout
+                    android:id="@+id/tabShelf"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="58dp"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp">
+
+                    <FrameLayout
+                        android:id="@+id/tabShelfPill"
+                        android:layout_width="68dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_nav_pill_shelf">
+
+                        <ImageView
+                            android:id="@+id/ivTabShelf"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_nav_shelf_filled"
+                            app:tint="@color/cloth_indigo_ink" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvTabShelf"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/nav_tab_shelf"
+                        android:textColor="@color/cloth_indigo_ink"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tabFavorites"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="58dp"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp">
+
+                    <FrameLayout
+                        android:id="@+id/tabFavoritesPill"
+                        android:layout_width="68dp"
+                        android:layout_height="34dp">
+
+                        <ImageView
+                            android:id="@+id/ivTabFavorites"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_heart_outline"
+                            app:tint="@color/ink_secondary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvTabFavorites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/nav_tab_favorites"
+                        android:textColor="@color/ink_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

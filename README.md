@@ -8,6 +8,7 @@
   </p>
 
   <p>
+    <a href="https://github.com/hujunalex1/ting-story/releases/latest"><img src="https://img.shields.io/badge/Download-APK%20Release-E6AD42?logo=android&logoColor=white&labelColor=233656" alt="Download APK" /></a>
     <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-233656?logo=android&logoColor=white" alt="Android 8.0+" /></a>
     <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-1.9-4A73A8?logo=kotlin&logoColor=white" alt="Kotlin 1.9" /></a>
     <a href="https://developer.android.com/media/media3"><img src="https://img.shields.io/badge/Media3-ExoPlayer%201.2-E6AD42?labelColor=233656" alt="Media3 ExoPlayer" /></a>
@@ -31,31 +32,31 @@
 
 ### 核心听书体验（小米真机实拍）
 
-| 故事书架首页 | 二级合集书架 | 专辑剧集与迷你播放器 | 全屏绘本播放器 |
+| 水彩故事书架首页 | 宝贝最爱专属 Tab | 专辑剧集与迷你播放器 | 全屏绘本播放器 |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/01_home.png" width="210" alt="故事书架首页" /> | <img src="docs/screenshots/02_collection.png" width="210" alt="二级合集书架" /> | <img src="docs/screenshots/03_album.png" width="210" alt="专辑剧集列表" /> | <img src="docs/screenshots/04_player.png" width="210" alt="全屏播放器" /> |
+| <img src="docs/screenshots/01_home.png" width="210" alt="水彩故事书架首页" /> | <img src="docs/screenshots/08_favorites.png" width="210" alt="宝贝最爱底部Tab" /> | <img src="docs/screenshots/03_album.png" width="210" alt="专辑剧集列表" /> | <img src="docs/screenshots/04_player.png" width="210" alt="全屏播放器" /> |
 
-### 家长守护与网盘管理
+### 合集书架、家长守护与网盘管理
 
-| 家长控制中心 | 网盘故事源管理 | 晚安 / 到时休息页 |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/05_parent_control.png" width="220" alt="家长控制中心" /> | <img src="docs/screenshots/06_cloud_sources.png" width="220" alt="网盘故事源管理" /> | <img src="docs/screenshots/07_rest_mode.png" width="220" alt="晚安休息页" /> |
+| 二级合集书架 | 家长控制中心 | 网盘故事源管理 | 晚安 / 到时休息页 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/02_collection.png" width="210" alt="二级合集书架" /> | <img src="docs/screenshots/05_parent_control.png" width="210" alt="家长控制中心" /> | <img src="docs/screenshots/06_cloud_sources.png" width="210" alt="网盘故事源管理" /> | <img src="docs/screenshots/07_rest_mode.png" width="210" alt="晚安休息页" /> |
 
 ---
 
 ## 🌟 核心特性
 
-### 1. 纸本绘本视觉与布面精装封面
+### 1. 纸本绘本视觉与定制水彩插画封面
 - **低刺激护眼配色**：以 85% 暖棉纸底色（`#F6F3EC`）为主，搭配 10% 暮夜靛蓝（`#233656`）和 5% 暖月琥珀金（`#E6AD42`），并内置完整夜间深色主题（`values-night`）与横屏播放器布局。
-- **零违和布面精装封面系统**：针对网盘/本地故事往往缺少封面或图文不搭的问题，按书名哈希确定性映射 6 套低饱和布艺色调与中性线性书徽，带书脊压痕与书票细框；二级合集自动展示「书页叠层」视觉暗示；若本地文件夹内放有 `cover.jpg` / `cover.png` / `cover.webp` / `folder.jpg`，则自动优先显示实图封面。
+- **8 张统一水彩绘本封面**：针对网盘/本地故事缺乏封面或图文不搭的问题，内置 8 张无文字的手绘水彩森林、小动物与自然景色插画（星月大小熊、晴海小船、晨雾梅花鹿、秋林木屋、月夜猫头鹰、云海蓝鲸、秋溪松鼠与暖灯小兔），采用「1:1 全出血水彩画 + 纯白卡片底栏 + 柔和低饱和胶囊」画廊布局，按书名 FNV-1a 哈希全站稳定映射；若本地文件夹内放有 `cover.jpg` / `cover.png` / `cover.webp` / `folder.jpg`，则自动优先展示实图封面。
 
 ### 2. 物理弹簧微动效（`MotionKit`）
 - **解析式阻尼弹簧引擎**：内置 `snap` / `glide` / `flow` / `pop` 四档弹簧曲线，全部走 GPU 合成属性（位移动画、缩放、透明度、投影高度），并完整遵循系统「减少动画」无障碍设置。
-- **有温度的手感细节**：播放时精装封面轻盈浮起、暂停时柔和落回；切集伴随方向位移动画；点击红心触发弹性回弹与触觉反馈；家长页 12 格时长条交错点亮并配合数字滚动。
+- **有温度的手感细节**：播放时大封面轻盈浮起、暂停时柔和落回；切集伴随方向位移动画；点击红心触发弹性回弹与触觉反馈；底栏切换带胶囊微弹反馈，家长页 12 格时长条交错点亮并配合数字滚动。
 
-### 3. 孩子上手就会的书架交互
-- **「宝贝最爱」置顶专辑**：播放器内一键红心收藏（误取消支持 Undo 撤销），首页第一格自动置顶展示。
-- **二级合集书架**：支持「大合集 → 子专辑 → 剧集」两层结构，合集页顶部自动记住上次收听的子专辑，一键接着听。
+### 3. 低龄友好的底部双 Tab 与二级合集
+- **全宽底部导航栏（故事架 ｜ 宝贝最爱）**：左右 50% 超大触控热区，星夜蓝与暖玫红心双色胶囊一眼分清；切到「宝贝最爱」直达暖灯小兔专属精选页，支持一键「全部播放」、取消收藏带 Undo 撤销及柔和空状态引导，同时让故事架保持 100% 纯粹。
+- **二级合集书架**：支持「大合集 → 子专辑 → 剧集」两层结构，首页合集卡片带顶部叠页书边视觉暗示，合集页自动记忆上次收听的子专辑，一键接着听。
 - **防误退出且保留正常锁屏**：设为默认 Home 桌面并拦截首页返回键，但**绝不拦截电源键息屏**，睡前锁屏继续播。
 
 ### 4. Media3 (ExoPlayer) 息屏连播与离线缓存
@@ -172,7 +173,7 @@ app/src/main/java/com/storybox/launcher/
 - [ ] 阿里云盘官方开放平台 OAuth2 扫码直连
 - [ ] 云端整套专辑「一键离线预缓存」进度管理
 - [ ] 读取音频内嵌 ID3 专辑封面与多孩子档案切换
-- [ ] GitHub Actions 自动打包签名 Release APK
+- [x] GitHub Actions 自动打包正式签名 Release APK
 
 ---
 

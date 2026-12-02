@@ -43,10 +43,16 @@ object StoryRepository {
     @Volatile
     private var cachedAlbums: List<StoryAlbum> = emptyList()
 
+    @Volatile
+    private var cachedFavoritesAlbum: StoryAlbum? = null
+
     fun getCachedAlbums(): List<StoryAlbum> = cachedAlbums
+
+    fun getCachedFavoritesAlbum(): StoryAlbum? = cachedFavoritesAlbum
 
     fun findCachedAlbum(albumPath: String?): StoryAlbum? {
         if (albumPath.isNullOrEmpty()) return null
+        if (albumPath == FAVORITES_ALBUM_PATH) return cachedFavoritesAlbum
         for (album in cachedAlbums) {
             if (album.dirPath == albumPath) return album
             if (album.subAlbums.isNotEmpty()) {
@@ -54,6 +60,12 @@ object StoryRepository {
             }
         }
         return null
+    }
+
+    fun rebuildFavoritesFromCache(prefs: StoryPrefs): StoryAlbum? {
+        val favAlbum = buildFavoritesAlbum(cachedAlbums, prefs)
+        cachedFavoritesAlbum = favAlbum
+        return favAlbum
     }
 
     suspend fun scanAlbumsAsync(prefs: StoryPrefs, cloudStore: CloudStore? = null): List<StoryAlbum> =
@@ -236,44 +248,42 @@ object StoryRepository {
             }
         }
 
-        // 3. 汇总「宝贝最爱」虚拟专辑（只要有收藏曲目，自动置顶展示在首页第一位）
+        // 3. 单独构建并缓存「宝贝最爱」精选专辑（由首页底部「宝贝最爱」Tab 专属展示，不混入故事架网格）
+        cachedAlbums = albums
+        cachedFavoritesAlbum = buildFavoritesAlbum(albums, prefs)
+        return albums
+    }
+
+    private fun buildFavoritesAlbum(albums: List<StoryAlbum>, prefs: StoryPrefs): StoryAlbum? {
         val favoritePaths = prefs.getFavoriteTrackPaths()
-        if (favoritePaths.isNotEmpty()) {
-            val trackMap = HashMap<String, StoryTrack>()
-            albums.forEach { album ->
-                album.tracks.forEach { trackMap[it.filePath] = it }
-                album.subAlbums.forEach { sub ->
-                    sub.tracks.forEach { trackMap[it.filePath] = it }
-                }
-            }
-            val favTracks = favoritePaths.mapNotNull { path -> trackMap[path] }
-                .mapIndexed { idx, t ->
-                    t.copy(
-                        index = idx,
-                        albumPath = FAVORITES_ALBUM_PATH
-                    )
-                }
-            if (favTracks.isNotEmpty()) {
-                val doneCount = favTracks.count { prefs.isTrackCompleted(it.filePath) }
-                albums.add(
-                    0,
-                    StoryAlbum(
-                        name = "宝贝最爱",
-                        dirPath = FAVORITES_ALBUM_PATH,
-                        tracks = favTracks,
-                        artResId = R.drawable.ic_heart_filled,
-                        cardColorStartRes = R.color.cloth_rose_start,
-                        cardColorEndRes = R.color.cloth_rose_end,
-                        accentColorRes = R.color.cloth_rose_ink,
-                        completedCount = doneCount,
-                        sourceType = SourceType.LOCAL
-                    )
-                )
+        if (favoritePaths.isEmpty()) return null
+        val trackMap = HashMap<String, StoryTrack>()
+        albums.forEach { album ->
+            album.tracks.forEach { trackMap[it.filePath] = it }
+            album.subAlbums.forEach { sub ->
+                sub.tracks.forEach { trackMap[it.filePath] = it }
             }
         }
-
-        cachedAlbums = albums
-        return albums
+        val favTracks = favoritePaths.mapNotNull { path -> trackMap[path] }
+            .mapIndexed { idx, t ->
+                t.copy(
+                    index = idx,
+                    albumPath = FAVORITES_ALBUM_PATH
+                )
+            }
+        if (favTracks.isEmpty()) return null
+        val doneCount = favTracks.count { prefs.isTrackCompleted(it.filePath) }
+        return StoryAlbum(
+            name = "宝贝最爱",
+            dirPath = FAVORITES_ALBUM_PATH,
+            tracks = favTracks,
+            artResId = R.drawable.ic_heart_filled,
+            cardColorStartRes = R.color.cloth_rose_start,
+            cardColorEndRes = R.color.cloth_rose_end,
+            accentColorRes = R.color.cloth_rose_ink,
+            completedCount = doneCount,
+            sourceType = SourceType.LOCAL
+        )
     }
 
     /**

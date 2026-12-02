@@ -28,6 +28,15 @@
     <string name="continue_playing_now">正在播放</string>
     <string name="continue_last_listen">继续上次收听</string>
     <string name="my_story_shelf">我的故事架</string>
+    <string name="nav_tab_shelf">故事架</string>
+    <string name="nav_tab_favorites">宝贝最爱</string>
+    <string name="favorites_badge_tag">专属精选</string>
+    <string name="favorites_play_all">全部播放</string>
+    <string name="favorites_list_title">收藏的故事</string>
+    <string name="favorites_list_hint">点击直接播放</string>
+    <string name="favorites_empty_title">还没有收藏的故事哦</string>
+    <string name="favorites_empty_desc">听故事时点一下小红心，喜欢的章节就会收进这里，随时一键连播。</string>
+    <string name="favorites_go_shelf">去故事架挑一个</string>
     <string name="empty_stories_hint">还没有发现故事哦\n请把 MP3 音频放入手机 Music/Stories 目录，或长按右上角锁图标挂载网盘故事</string>
     <string name="parent_lock_tip">请爸爸妈妈长按锁图标进入家长设置</string>
     <string name="rest_title_default">小耳朵要休息啦</string>

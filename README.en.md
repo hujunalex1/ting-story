@@ -8,6 +8,7 @@
   </p>
 
   <p>
+    <a href="https://github.com/hujunalex1/ting-story/releases/latest"><img src="https://img.shields.io/badge/Download-APK%20Release-E6AD42?logo=android&logoColor=white&labelColor=233656" alt="Download APK" /></a>
     <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-233656?logo=android&logoColor=white" alt="Android 8.0+" /></a>
     <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-1.9-4A73A8?logo=kotlin&logoColor=white" alt="Kotlin 1.9" /></a>
     <a href="https://developer.android.com/media/media3"><img src="https://img.shields.io/badge/Media3-ExoPlayer%201.2-E6AD42?labelColor=233656" alt="Media3 ExoPlayer" /></a>
@@ -31,31 +32,31 @@ Many households have an old Android phone sitting idle in a drawer—screen inta
 
 ### Core Listening Flow (Real Xiaomi Device)
 
-| Home Bookshelf | 2-Level Collection | Album & Mini Player | Fullscreen Player |
+| Watercolor Bookshelf | Favorites Bottom Tab | Album & Mini Player | Fullscreen Player |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/01_home.png" width="210" alt="Home Bookshelf" /> | <img src="docs/screenshots/02_collection.png" width="210" alt="2-Level Collection" /> | <img src="docs/screenshots/03_album.png" width="210" alt="Album Track List" /> | <img src="docs/screenshots/04_player.png" width="210" alt="Fullscreen Player" /> |
+| <img src="docs/screenshots/01_home.png" width="210" alt="Watercolor Bookshelf" /> | <img src="docs/screenshots/08_favorites.png" width="210" alt="Favorites Bottom Tab" /> | <img src="docs/screenshots/03_album.png" width="210" alt="Album Track List" /> | <img src="docs/screenshots/04_player.png" width="210" alt="Fullscreen Player" /> |
 
-### Parental Guardrails & Cloud Management
+### Collections, Parental Guardrails & Cloud Management
 
-| Parental Control | Cloud Sources | Bedtime / Limit Rest Mode |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/05_parent_control.png" width="220" alt="Parental Control" /> | <img src="docs/screenshots/06_cloud_sources.png" width="220" alt="Cloud Sources" /> | <img src="docs/screenshots/07_rest_mode.png" width="220" alt="Bedtime Rest Screen" /> |
+| 2-Level Collection | Parental Control | Cloud Sources | Bedtime Rest Mode |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/02_collection.png" width="210" alt="2-Level Collection" /> | <img src="docs/screenshots/05_parent_control.png" width="210" alt="Parental Control" /> | <img src="docs/screenshots/06_cloud_sources.png" width="210" alt="Cloud Sources" /> | <img src="docs/screenshots/07_rest_mode.png" width="210" alt="Bedtime Rest Screen" /> |
 
 ---
 
 ## 🌟 Key Features
 
-### 1. Archival-Paper Aesthetic & Clothbound Book Covers
+### 1. Archival-Paper Aesthetic & Watercolor Picture-Book Covers
 - **Calm, Low-Stimulation Palette**: 85% warm archival cotton paper (`#F6F3EC`), 10% twilight indigo (`#233656`), and 5% moonlit amber gold (`#E6AD42`), paired with full Dark Mode (`values-night`) and a landscape player layout.
-- **Deterministic Clothbound Hardcover Covers**: Cloud and local story folders rarely come with matching artwork. TingStory hashes each book title to 6 harmonized muted cloth tones with neutral line emblems, an embossed spine crease, and an inset bookplate frame. Two-level collections display a subtle stacked-pages edge cue, while any local `cover.jpg` / `cover.png` / `cover.webp` / `folder.jpg` automatically takes priority.
+- **8 Bespoke Watercolor Picture-Book Covers**: Cloud and local story folders rarely ship with matching artwork. TingStory includes 8 text-free hand-painted gouache & watercolor nature/woodland/animal illustrations (Starry Bears, Ocean Boat Fox, Misty Fawn, Forest Cottage, Moonlit Owl, Cloud Whale, Autumn Squirrel, and Lantern Bunny) presented in borderless picture-book gallery cards with harmonized pastel pills, deterministically mapped via FNV-1a hash across the entire app. Any local `cover.jpg` / `cover.png` / `cover.webp` / `folder.jpg` automatically takes priority.
 
 ### 2. Physics-Based Spring Motion (`MotionKit`)
 - **Analytical Damped Springs**: Four tuned presets (`snap`, `glide`, `flow`, `pop`) animating only GPU-composited properties (`translation`, `scale`, `alpha`, `elevation`) and respecting the Android system "Remove animations" preference.
-- **Tactile Feedback**: The hardcover book gently lifts while playing and settles on pause; track switches slide directionally; favoriting pops with haptic confirmation; the 12-segment parental daily gauge fills with staggered spring motion.
+- **Tactile Feedback**: The player cover gently lifts while playing and settles on pause; track switches slide directionally; bottom tab pills pop softly; favoriting pops with haptic confirmation; the 12-segment parental daily gauge fills with staggered spring motion.
 
-### 3. Kid-Friendly Shelf Architecture
-- **Pinned Favorites ("宝贝最爱")**: One-tap heart button in the player (with Undo on accidental removal), automatically pinned to the top-left of the home shelf.
-- **2-Level Collections**: Organize series as `Collection → Sub-Album → Episodes`, with automatic last-listened sub-album resume at the top of the collection view.
+### 3. Kid-Friendly Bottom Tabs & 2-Level Collections
+- **Full-Width Bottom Navigation (`Bookshelf` | `Favorites`)**: Oversized 50/50 tap targets tailored for young children, pairing twilight indigo for the bookshelf with soft coral-rose for Favorites. The dedicated Favorites tab features a Lantern Bunny hero card, one-tap Play All, Undo on removal, and a friendly empty state—keeping the main bookshelf purely for real albums and collections.
+- **2-Level Collections**: Organize series as `Collection → Sub-Album → Episodes`, with stacked-pages cover cues and automatic last-listened sub-album resume.
 - **Safe Launcher Without Breaking Lock Screen**: Runs as the default Home screen and blocks accidental back-key exits while preserving normal power-button screen-off and lock-screen controls.
 
 ### 4. Media3 (ExoPlayer) Continuous Playback & Offline Cache
@@ -172,7 +173,7 @@ app/src/main/java/com/storybox/launcher/
 - [ ] Aliyun Drive official Open Platform OAuth2 QR login
 - [ ] One-tap full-album cloud pre-caching with progress tracking
 - [ ] Embedded ID3 album art extraction & multi-child profiles
-- [ ] GitHub Actions workflow for signed release APKs
+- [x] GitHub Actions workflow for signed release APKs
 
 ---
 
