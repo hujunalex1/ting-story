@@ -121,7 +121,7 @@ jobs:
 
             ```bash
             adb install -r -g ${{ steps.version.outputs.apk_name }}
-            adb shell cmd package set-home-activity com.storybox.launcher/.MainActivity
+            adb shell cmd package set-home-activity com.storybox.launcher/.HomeLauncherActivity
             ```
 
             签名方式：`${{ steps.signing.outputs.mode }}`

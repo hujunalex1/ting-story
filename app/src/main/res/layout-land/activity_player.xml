@@ -281,8 +281,9 @@
                         android:id="@+id/btnSpeed"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="2dp"
                         android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/bg_player_tool_ripple"
                         android:gravity="center"
                         android:minHeight="44dp"
                         android:orientation="horizontal">
@@ -308,8 +309,9 @@
                         android:id="@+id/btnTimerPill"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="2dp"
                         android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/bg_player_tool_ripple"
                         android:gravity="center"
                         android:minHeight="44dp"
                         android:orientation="horizontal">
@@ -336,8 +338,9 @@
                         android:id="@+id/btnLoopMode"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="2dp"
                         android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/bg_player_tool_ripple"
                         android:gravity="center"
                         android:minHeight="44dp"
                         android:orientation="horizontal">
@@ -364,8 +367,9 @@
                         android:id="@+id/btnPlaylistDrawer"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="2dp"
                         android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/bg_player_tool_ripple"
                         android:gravity="center"
                         android:minHeight="44dp"
                         android:orientation="horizontal">

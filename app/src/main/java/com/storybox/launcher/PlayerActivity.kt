@@ -88,15 +88,15 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         binding.btnForward15.applyTactilePress(pressedScale = 0.94f)
         binding.btnForward15.setOnClickListener { playbackService?.seekBy(15_000L) }
 
-        binding.btnTimerPill.applyTactilePress()
+        binding.btnTimerPill.applyTactilePress(pressedScale = 0.98f)
         binding.btnTimerPill.setOnClickListener { showSleepTimerDialog() }
         binding.btnFavorite.applyTactilePress(pressedScale = 0.93f, haptic = false)
         binding.btnFavorite.setOnClickListener { toggleCurrentFavorite() }
-        binding.btnLoopMode.applyTactilePress()
+        binding.btnLoopMode.applyTactilePress(pressedScale = 0.98f)
         binding.btnLoopMode.setOnClickListener { playbackService?.toggleRepeatOne() }
-        binding.btnSpeed.applyTactilePress()
+        binding.btnSpeed.applyTactilePress(pressedScale = 0.98f)
         binding.btnSpeed.setOnClickListener { cycleSpeed() }
-        binding.btnPlaylistDrawer.applyTactilePress()
+        binding.btnPlaylistDrawer.applyTactilePress(pressedScale = 0.98f)
         binding.btnPlaylistDrawer.setOnClickListener { showPlaylistBottomSheet() }
 
         binding.seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
