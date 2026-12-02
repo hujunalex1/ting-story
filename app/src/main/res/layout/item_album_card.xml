@@ -5,8 +5,8 @@
     android:layout_height="wrap_content"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:paddingHorizontal="7dp"
-    android:paddingTop="10dp"
+    android:paddingHorizontal="6dp"
+    android:paddingTop="8dp"
     android:paddingBottom="8dp">
 
     <!-- 二级合集顶部叠页书边（仅合集可见） -->
@@ -14,103 +14,57 @@
         android:id="@+id/vStackEdge"
         android:layout_width="match_parent"
         android:layout_height="12dp"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="14dp"
         android:layout_marginTop="-5dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="14dp"
         android:background="@drawable/bg_stack_edge"
         android:visibility="gone" />
 
-    <!-- 精装布面实体书封主体（无多余白框套娃） -->
-    <FrameLayout
+    <!-- 水彩绘本画廊卡片：顶部 1:1 全出血水彩插画 + 底部纯白书名与柔和胶囊（无边框轻投影浮起） -->
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/bookCoverRoot"
         android:layout_width="match_parent"
-        android:layout_height="196dp"
-        android:elevation="4dp"
-        android:outlineProvider="background">
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/surface_container"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="3dp"
+        app:cardPreventCornerOverlap="true"
+        app:strokeWidth="0dp">
 
-        <!-- 若本地文件夹自带 cover.jpg 等真实封面，则自动优先显示 -->
-        <ImageView
-            android:id="@+id/ivRealCover"
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/cd_album_cover"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
+            android:layout_height="wrap_content">
 
-        <View
-            android:id="@+id/vRealCoverScrim"
-            android:layout_width="match_parent"
-            android:layout_height="96dp"
-            android:layout_gravity="bottom"
-            android:visibility="gone" />
+            <!-- 1:1 绘本插画主舞台（纯画面无文字遮挡，本地实图封面自动优先） -->
+            <FrameLayout
+                android:id="@+id/coverArtFrame"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
 
-        <!-- 书封内嵌压线细框 -->
-        <View
-            android:id="@+id/vInsetFrame"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginStart="18dp"
-            android:layout_marginTop="9dp"
-            android:layout_marginEnd="9dp"
-            android:layout_marginBottom="9dp" />
+                <ImageView
+                    android:id="@+id/ivCoverArt"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/cd_album_cover"
+                    android:scaleType="centerCrop" />
 
-        <!-- 封面文字与中性徽记排版层 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:paddingStart="23dp"
-            android:paddingTop="15dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="15dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <FrameLayout
-                    android:id="@+id/emblemBadge"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp">
-
-                    <ImageView
-                        android:id="@+id/ivEmblem"
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
-                        android:layout_gravity="center"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_emblem_headphones" />
-                </FrameLayout>
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <!-- 普通来源标签 / 合集数 -->
-                <TextView
-                    android:id="@+id/tvAlbumTag"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFeatureSettings="tnum"
-                    android:maxLines="1"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-
-                <!-- 合集内当前正在播放微胶囊 -->
+                <!-- 仅正在播放该专辑时出现的右上角微胶囊 -->
                 <LinearLayout
                     android:id="@+id/playingBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="8dp"
                     android:background="@drawable/bg_continue_banner"
+                    android:elevation="2dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="3dp"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3.5dp"
                     android:visibility="gone">
 
                     <View
@@ -124,62 +78,71 @@
                         android:layout_marginStart="4dp"
                         android:text="在听"
                         android:textColor="@color/ink_on_primary"
-                        android:textSize="10.5sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+            </FrameLayout>
+
+            <!-- 底部纯白留白区：清晰书名 + 柔和低饱和单胶囊 -->
+            <LinearLayout
+                android:id="@+id/cardFooter"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="12dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/coverArtFrame">
+
+                <TextView
+                    android:id="@+id/tvAlbumName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/ink_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvAlbumPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="3.5dp"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tvAlbumSource"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:textColor="@color/ink_secondary"
+                        android:textSize="11.5sp"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <!-- 烫印书名 -->
-            <TextView
-                android:id="@+id/tvAlbumName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:lineSpacingMultiplier="1.22"
-                android:maxLines="3"
-                android:textSize="15.5sp"
-                android:textStyle="bold" />
-
-            <!-- 极简装帧分隔短线 -->
-            <View
-                android:id="@+id/vClothRule"
-                android:layout_width="24dp"
-                android:layout_height="2dp"
-                android:layout_marginTop="9dp"
-                android:layout_marginBottom="6dp" />
-
-            <!-- 集数与进度 -->
-            <TextView
-                android:id="@+id/tvAlbumCount"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- 左侧实体书脊压痕（微暗槽 + 高光棱） -->
-        <View
-            android:layout_width="4dp"
-            android:layout_height="match_parent"
-            android:background="#1AFFFFFF" />
-
-        <View
-            android:layout_width="2dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="6dp"
-            android:background="#1C000000" />
-
-        <View
-            android:layout_width="1.5dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
-            android:background="#33FFFFFF" />
-    </FrameLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </com.google.android.material.card.MaterialCardView>
 </FrameLayout>

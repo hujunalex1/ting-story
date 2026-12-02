@@ -148,19 +148,15 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     private fun bindCollection(col: StoryAlbum) {
         collection = col
         val cleanTitle = StoryRepository.cleanAlbumDisplayName(col.name)
-        val palette = ClothBookStyle.forAlbum(col)
-        val inkColor = ContextCompat.getColor(this, palette.inkColorRes)
-
-        binding.heroBookRoot.background = ClothBookStyle.buildBookDrawable(this, palette, 7f, 13f)
-        binding.heroBookRoot.clipToOutline = true
-        binding.vHeroInset.background = ClothBookStyle.buildInsetBorderDrawable(this, palette, 4f, 8f)
-        binding.heroEmblemBadge.background = ClothBookStyle.buildEmblemBadgeDrawable(this)
-        binding.ivHeroEmblem.setImageResource(palette.emblemRes)
-        binding.ivHeroEmblem.setColorFilter(ContextCompat.getColor(this, palette.emblemTintRes))
-        binding.tvHeroBookTitle.text = cleanTitle
-        binding.tvHeroBookTitle.setTextColor(inkColor)
-        binding.tvHeroBookSub.text = "${col.subAlbums.size} 部典藏"
-        binding.tvHeroBookSub.setTextColor(ColorUtils.setAlphaComponent(inkColor, 196))
+        ClothBookBinder.bindHeroCover(
+            container = binding.heroBookRoot,
+            coverView = binding.ivHeaderArt,
+            rawAlbumName = col.name,
+            coverFilePath = col.coverFilePath,
+            isCollection = true,
+            cornerRadiusDp = 16f,
+            maxDimPx = 420
+        )
 
         binding.tvHeaderTitle.text = cleanTitle
         binding.tvCollectionBadge.text = "${col.sourceType.displayName} · ${col.subAlbums.size} 部合集"
@@ -206,10 +202,12 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         bookAdapter.updatePlayingAlbumPath(activeTrack?.albumPath)
         if (activeTrack != null) {
             MotionKit.setMiniBarVisible(binding.miniPlayerBar, binding.miniPlayerScrim, true)
+            val cachedMiniAlbum = StoryRepository.findCachedAlbum(activeTrack.albumPath)
             ClothBookBinder.bindMiniThumb(
-                binding.miniThumbBox,
-                binding.ivMiniArt,
-                activeTrack.albumName,
+                container = binding.miniThumbBox,
+                imageView = binding.ivMiniArt,
+                rawAlbumName = activeTrack.albumName,
+                coverFilePath = cachedMiniAlbum?.coverFilePath,
                 isFavorites = activeTrack.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
             )
             binding.tvMiniTitle.text = activeTrack.title

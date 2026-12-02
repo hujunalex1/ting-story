@@ -90,26 +90,21 @@
             android:paddingVertical="14dp"
             android:visibility="gone">
 
-            <!-- 迷你布面书封缩略徽章 -->
+            <!-- 迷你水彩绘本封面缩略图 -->
             <FrameLayout
                 android:id="@+id/continueThumbBox"
                 android:layout_width="52dp"
                 android:layout_height="52dp"
-                android:elevation="2dp">
+                android:elevation="2dp"
+                android:outlineProvider="background">
 
                 <ImageView
                     android:id="@+id/ivContinueEmblem"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_emblem_headphones" />
-
-                <View
-                    android:layout_width="1.5dp"
+                    android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="4dp"
-                    android:background="#20000000" />
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/cover_scene_starry_bears" />
             </FrameLayout>
 
             <LinearLayout
@@ -228,7 +223,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- 自适应多列精装布面书架网格 -->
+        <!-- 自适应多列水彩绘本书架网格（16+6=22dp 与顶部对齐） -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvAlbums"
             android:layout_width="match_parent"
@@ -236,7 +231,7 @@
             android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:paddingHorizontal="15dp"
+            android:paddingHorizontal="16dp"
             android:paddingBottom="24dp" />
 
         <!-- 空状态提示 -->

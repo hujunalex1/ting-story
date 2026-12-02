@@ -282,10 +282,12 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             binding.tvContinueLabel.text = "$statePrefix · $cleanAlbum"
             binding.tvContinueAlbum.text = if (durMs > 0) formatDurationMs(posMs) else ""
             binding.progressContinue.progress = if (durMs > 0) ((posMs * 100) / durMs).toInt().coerceIn(0, 100) else 0
+            val cachedContinueAlbum = StoryRepository.findCachedAlbum(lastAlbumPath)
             ClothBookBinder.bindMiniThumb(
-                binding.continueThumbBox,
-                binding.ivContinueEmblem,
-                lastAlbum ?: cleanAlbum,
+                container = binding.continueThumbBox,
+                imageView = binding.ivContinueEmblem,
+                rawAlbumName = lastAlbum ?: cleanAlbum,
+                coverFilePath = cachedContinueAlbum?.coverFilePath,
                 isFavorites = lastAlbumPath == StoryRepository.FAVORITES_ALBUM_PATH
             )
             MotionKit.animatePlayPauseIconChange(
@@ -296,6 +298,7 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         } else {
             binding.continueCard.visibility = View.GONE
         }
+        albumAdapter.updatePlayingAlbumPath(activeTrack?.albumPath)
 
         // 休息/超时锁定
         val usedMin = (prefs.todayUsedSeconds / 60).toInt()
@@ -374,9 +377,16 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     ) : RecyclerView.Adapter<AlbumAdapter.VH>() {
 
         private var items: List<StoryAlbum> = emptyList()
+        private var playingAlbumPath: String? = null
 
         fun submitList(newItems: List<StoryAlbum>) {
             items = newItems
+            notifyDataSetChanged()
+        }
+
+        fun updatePlayingAlbumPath(activeAlbumPath: String?) {
+            if (playingAlbumPath == activeAlbumPath) return
+            playingAlbumPath = activeAlbumPath
             notifyDataSetChanged()
         }
 
@@ -391,7 +401,11 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val album = items[position]
-            ClothBookBinder.bindCard(holder.b, album)
+            val isPlaying = playingAlbumPath != null && (
+                album.dirPath == playingAlbumPath ||
+                    album.subAlbums.any { it.dirPath == playingAlbumPath }
+                )
+            ClothBookBinder.bindCard(holder.b, album, isPlayingBook = isPlaying)
             holder.itemView.applyTactilePress()
             holder.itemView.setOnClickListener { onClick(album) }
         }

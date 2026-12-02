@@ -59,11 +59,11 @@
             android:gravity="bottom"
             android:orientation="horizontal">
 
-            <!-- 左侧精装布面书封（若自带真实封面则优先显示） -->
+            <!-- 左侧 1:1 水彩绘本封面（若自带真实封面则优先显示） -->
             <FrameLayout
                 android:id="@+id/heroBookRoot"
-                android:layout_width="112dp"
-                android:layout_height="138dp"
+                android:layout_width="116dp"
+                android:layout_height="116dp"
                 android:elevation="4dp"
                 android:outlineProvider="background">
 
@@ -72,84 +72,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="@string/cd_album_cover"
-                    android:scaleType="centerCrop"
-                    android:visibility="gone" />
-
-                <View
-                    android:id="@+id/vHeroInset"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="15dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="8dp" />
-
-                <LinearLayout
-                    android:id="@+id/heroClothContent"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:paddingStart="19dp"
-                    android:paddingTop="13dp"
-                    android:paddingEnd="11dp"
-                    android:paddingBottom="12dp">
-
-                    <FrameLayout
-                        android:id="@+id/heroEmblemBadge"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp">
-
-                        <ImageView
-                            android:id="@+id/ivHeroEmblem"
-                            android:layout_width="15dp"
-                            android:layout_height="15dp"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_emblem_headphones" />
-                    </FrameLayout>
-
-                    <View
-                        android:layout_width="1dp"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
-
-                    <TextView
-                        android:id="@+id/tvHeroBookTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:lineSpacingMultiplier="1.2"
-                        android:maxLines="2"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
-
-                    <View
-                        android:id="@+id/vHeroRule"
-                        android:layout_width="18dp"
-                        android:layout_height="1.5dp"
-                        android:layout_marginTop="6dp"
-                        android:layout_marginBottom="4dp" />
-
-                    <TextView
-                        android:id="@+id/tvHeroBookSub"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:maxLines="1"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="2dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="5dp"
-                    android:background="#1C000000" />
-
-                <View
-                    android:layout_width="1.5dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="7dp"
-                    android:background="#30FFFFFF" />
+                    android:scaleType="centerCrop" />
             </FrameLayout>
 
             <LinearLayout
@@ -268,21 +191,16 @@
             <FrameLayout
                 android:id="@+id/miniThumbBox"
                 android:layout_width="42dp"
-                android:layout_height="42dp">
+                android:layout_height="42dp"
+                android:outlineProvider="background">
 
                 <ImageView
                     android:id="@+id/ivMiniArt"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/cd_album_cover"
-                    android:src="@drawable/ic_emblem_headphones" />
-
-                <View
-                    android:layout_width="1.5dp"
+                    android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="3.5dp"
-                    android:background="#20000000" />
+                    android:contentDescription="@string/cd_album_cover"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/cover_scene_starry_bears" />
             </FrameLayout>
 
             <LinearLayout

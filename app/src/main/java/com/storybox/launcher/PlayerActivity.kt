@@ -149,8 +149,6 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         }
         val cachedAlbum = StoryRepository.findCachedAlbum(track?.albumPath)
         val isFavorites = track?.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
-        val palette = ClothBookStyle.forAlbumName(albumName.ifEmpty { cleanAlbumName }, isFavorites)
-        val inkColor = ContextCompat.getColor(this, palette.inkColorRes)
 
         binding.tvPlayerAlbum.text = cleanAlbumName
         binding.tvPlayerTitle.text = track?.title ?: "暂未选择故事"
@@ -160,34 +158,16 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             else -> ""
         }
 
-        // 精装典藏大书封（若本地目录含真实封面图则自动优先展示）
-        binding.coverCardRoot.background = ClothBookStyle.buildBookDrawable(this, palette, 12f, 26f)
-        binding.coverCardRoot.clipToOutline = true
-        val realCover = ClothBookStyle.loadLocalCover(cachedAlbum?.coverFilePath, maxDimPx = 680)
-        if (realCover != null) {
-            binding.ivCoverArt.visibility = View.VISIBLE
-            binding.ivCoverArt.setImageBitmap(realCover)
-            binding.sleeveClothContent.visibility = View.GONE
-            binding.vSleeveInset.visibility = View.GONE
-        } else {
-            binding.ivCoverArt.visibility = View.GONE
-            binding.sleeveClothContent.visibility = View.VISIBLE
-            binding.vSleeveInset.visibility = View.VISIBLE
-            binding.vSleeveInset.background = ClothBookStyle.buildInsetBorderDrawable(this, palette, 6f, 16f)
-            binding.sleeveEmblemBadge.background = ClothBookStyle.buildEmblemBadgeDrawable(this)
-            binding.ivSleeveEmblem.setImageResource(palette.emblemRes)
-            binding.ivSleeveEmblem.setColorFilter(ContextCompat.getColor(this, palette.emblemTintRes))
-            binding.tvSleeveNo.text = if (svc.currentIndex >= 0) {
-                String.format("NO. %03d", svc.currentIndex + 1)
-            } else {
-                ""
-            }
-            binding.tvSleeveNo.setTextColor(ColorUtils.setAlphaComponent(inkColor, 195))
-            binding.tvSleeveTitle.text = cleanAlbumName
-            binding.tvSleeveTitle.setTextColor(inkColor)
-            binding.vSleeveRule.setBackgroundColor(ColorUtils.setAlphaComponent(inkColor, 78))
-            binding.tvSleeveSub.setTextColor(ColorUtils.setAlphaComponent(inkColor, 195))
-        }
+        // 1:1 水彩绘本大封面（若本地目录含真实封面图则自动优先展示）
+        com.storybox.launcher.ui.ClothBookBinder.bindHeroCover(
+            container = binding.coverCardRoot,
+            coverView = binding.ivCoverArt,
+            rawAlbumName = albumName.ifEmpty { cleanAlbumName },
+            coverFilePath = cachedAlbum?.coverFilePath,
+            isFavorites = isFavorites,
+            cornerRadiusDp = 24f,
+            maxDimPx = 680
+        )
 
         // 顶部柔和离线缓存/加载状态
         when {

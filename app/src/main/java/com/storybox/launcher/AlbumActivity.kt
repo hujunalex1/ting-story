@@ -149,31 +149,15 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         album = a
         val isFavorites = a.dirPath == StoryRepository.FAVORITES_ALBUM_PATH
         val cleanTitle = StoryRepository.cleanAlbumDisplayName(a.name)
-        val palette = ClothBookStyle.forAlbum(a)
-        val inkColor = ContextCompat.getColor(this, palette.inkColorRes)
-
-        binding.heroBookRoot.background = ClothBookStyle.buildBookDrawable(this, palette, 7f, 14f)
-        binding.heroBookRoot.clipToOutline = true
-        val realCover = ClothBookStyle.loadLocalCover(a.coverFilePath, maxDimPx = 420)
-        if (realCover != null) {
-            binding.ivHeaderArt.visibility = View.VISIBLE
-            binding.ivHeaderArt.setImageBitmap(realCover)
-            binding.heroClothContent.visibility = View.GONE
-            binding.vHeroInset.visibility = View.GONE
-        } else {
-            binding.ivHeaderArt.visibility = View.GONE
-            binding.heroClothContent.visibility = View.VISIBLE
-            binding.vHeroInset.visibility = View.VISIBLE
-            binding.vHeroInset.background = ClothBookStyle.buildInsetBorderDrawable(this, palette, 4f, 8f)
-            binding.heroEmblemBadge.background = ClothBookStyle.buildEmblemBadgeDrawable(this)
-            binding.ivHeroEmblem.setImageResource(palette.emblemRes)
-            binding.ivHeroEmblem.setColorFilter(ContextCompat.getColor(this, palette.emblemTintRes))
-            binding.tvHeroBookTitle.text = cleanTitle
-            binding.tvHeroBookTitle.setTextColor(inkColor)
-            binding.vHeroRule.setBackgroundColor(ColorUtils.setAlphaComponent(inkColor, 72))
-            binding.tvHeroBookSub.text = "${a.tracks.size} 集"
-            binding.tvHeroBookSub.setTextColor(ColorUtils.setAlphaComponent(inkColor, 198))
-        }
+        ClothBookBinder.bindHeroCover(
+            container = binding.heroBookRoot,
+            coverView = binding.ivHeaderArt,
+            rawAlbumName = a.name,
+            coverFilePath = a.coverFilePath,
+            isFavorites = isFavorites,
+            cornerRadiusDp = 16f,
+            maxDimPx = 440
+        )
 
         binding.tvHeaderTitle.text = cleanTitle
         binding.tvAlbumSourcePill.text = if (isFavorites) "收藏夹" else "${a.sourceType.displayName} · 边播边缓存"
@@ -251,10 +235,12 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
         if (activeTrack != null) {
             MotionKit.setMiniBarVisible(binding.miniPlayerBar, binding.miniPlayerScrim, true)
+            val cachedMiniAlbum = StoryRepository.findCachedAlbum(activeTrack.albumPath)
             ClothBookBinder.bindMiniThumb(
-                binding.miniThumbBox,
-                binding.ivMiniArt,
-                activeTrack.albumName,
+                container = binding.miniThumbBox,
+                imageView = binding.ivMiniArt,
+                rawAlbumName = activeTrack.albumName,
+                coverFilePath = cachedMiniAlbum?.coverFilePath,
                 isFavorites = activeTrack.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
             )
             binding.tvMiniTitle.text = activeTrack.title
