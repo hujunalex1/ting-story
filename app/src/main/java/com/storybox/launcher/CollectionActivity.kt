@@ -94,6 +94,16 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         binding.rvBooks.adapter = bookAdapter
 
         binding.btnResumeLastBook.applyTactilePress()
+        binding.btnFavoriteCollection.applyTactilePress(pressedScale = 0.92f)
+        binding.btnFavoriteCollection.setOnClickListener {
+            val col = collection ?: return@setOnClickListener
+            val nowFav = prefs.toggleFavoriteAlbum(col.dirPath)
+            StoryRepository.rebuildFavoritesFromCache(prefs)
+            renderFavoriteCollectionButton(nowFav)
+            MotionKit.animateHeartToggle(binding.btnFavoriteCollection, nowFav)
+            val msg = if (nowFav) "已把这套合集收进「宝贝最爱」" else "已取消收藏这套合集"
+            com.google.android.material.snackbar.Snackbar.make(binding.collectionRoot, msg, com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show()
+        }
         binding.miniPlayerBar.applyTactilePress()
         binding.miniPlayerBar.setOnClickListener {
             startActivity(Intent(this, PlayerActivity::class.java))
@@ -160,6 +170,7 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
         binding.tvHeaderTitle.text = cleanTitle
         binding.tvCollectionBadge.text = "${col.sourceType.displayName} · ${col.subAlbums.size} 部合集"
+        renderFavoriteCollectionButton(prefs.isFavoriteAlbum(col.dirPath))
         val listenedBooks = col.subAlbums.count { b ->
             b.completedCount > 0 || !prefs.getAlbumLastTrack(b.dirPath).isNullOrEmpty()
         }
@@ -193,6 +204,21 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             hasPlayedEntrance = true
             MotionKit.enterHeroOnce(binding.heroBookRoot, binding.rvBooks)
         }
+    }
+
+    private fun renderFavoriteCollectionButton(favorited: Boolean) {
+        binding.btnFavoriteCollection.setBackgroundResource(
+            if (favorited) R.drawable.bg_circle_heart_soft else R.drawable.bg_circle_paper_deep
+        )
+        binding.btnFavoriteCollection.setImageResource(
+            if (favorited) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
+        )
+        binding.btnFavoriteCollection.setColorFilter(
+            ContextCompat.getColor(
+                this,
+                if (favorited) R.color.accent_danger else R.color.ink_secondary
+            )
+        )
     }
 
     private fun syncPlaybackUi() {

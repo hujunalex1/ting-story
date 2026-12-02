@@ -85,6 +85,17 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         binding.rvTracks.adapter = trackAdapter
 
         binding.btnPlayResumeAlbum.applyTactilePress()
+        binding.btnFavoriteAlbum.applyTactilePress(pressedScale = 0.92f)
+        binding.btnFavoriteAlbum.setOnClickListener {
+            val currentAlbum = album ?: return@setOnClickListener
+            if (currentAlbum.dirPath == StoryRepository.FAVORITES_ALBUM_PATH) return@setOnClickListener
+            val nowFav = prefs.toggleFavoriteAlbum(currentAlbum.dirPath)
+            StoryRepository.rebuildFavoritesFromCache(prefs)
+            renderFavoriteBookButton(nowFav)
+            MotionKit.animateHeartToggle(binding.btnFavoriteAlbum, nowFav)
+            val msg = if (nowFav) "已把整本故事书收进「宝贝最爱」" else "已取消收藏这本故事书"
+            Snackbar.make(binding.albumRoot, msg, Snackbar.LENGTH_SHORT).show()
+        }
         binding.miniPlayerBar.applyTactilePress()
         binding.miniPlayerBar.setOnClickListener {
             startActivity(Intent(this, PlayerActivity::class.java))
@@ -176,12 +187,32 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             playIndex(currentAlbum, idx, resume = true)
         }
 
+        binding.btnFavoriteAlbum.visibility = if (isFavorites) View.GONE else View.VISIBLE
+        if (!isFavorites) {
+            renderFavoriteBookButton(prefs.isFavoriteAlbum(a.dirPath))
+        }
+
         trackAdapter.setTracks(a.tracks, isFavorites)
         syncPlaybackUi()
         if (!hasPlayedEntrance) {
             hasPlayedEntrance = true
             MotionKit.enterHeroOnce(binding.heroBookRoot, binding.rvTracks)
         }
+    }
+
+    private fun renderFavoriteBookButton(favorited: Boolean) {
+        binding.btnFavoriteAlbum.setBackgroundResource(
+            if (favorited) R.drawable.bg_circle_heart_soft else R.drawable.bg_circle_paper_deep
+        )
+        binding.btnFavoriteAlbum.setImageResource(
+            if (favorited) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline
+        )
+        binding.btnFavoriteAlbum.setColorFilter(
+            ContextCompat.getColor(
+                this,
+                if (favorited) R.color.accent_danger else R.color.ink_secondary
+            )
+        )
     }
 
     private fun handleToggleFavorite(track: StoryTrack, position: Int, iconView: View) {

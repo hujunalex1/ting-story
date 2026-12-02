@@ -116,24 +116,44 @@
                     android:fontFeatureSettings="tnum"
                     android:textAppearance="@style/TextAppearance.CloudEar.BodyMedium" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnResumeLastBook"
-                    style="@style/Widget.CloudEar.Button.Filled"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:minHeight="42dp"
-                    android:paddingHorizontal="16dp"
-                    android:text="继续上次故事"
-                    android:textSize="13sp"
-                    android:visibility="gone"
-                    app:icon="@drawable/ic_play"
-                    app:iconGravity="textStart"
-                    app:iconPadding="6dp"
-                    app:iconSize="14dp"
-                    app:iconTint="@color/ink_on_primary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResumeLastBook"
+                        style="@style/Widget.CloudEar.Button.Filled"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:minHeight="42dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="继续上次故事"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_play"
+                        app:iconGravity="textStart"
+                        app:iconPadding="6dp"
+                        app:iconSize="14dp"
+                        app:iconTint="@color/ink_on_primary" />
+
+                    <ImageButton
+                        android:id="@+id/btnFavoriteCollection"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_circle_paper_deep"
+                        android:contentDescription="@string/cd_favorite_book"
+                        android:padding="10dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_heart_outline"
+                        app:tint="@color/ink_secondary" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

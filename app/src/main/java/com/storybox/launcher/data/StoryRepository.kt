@@ -46,9 +46,14 @@ object StoryRepository {
     @Volatile
     private var cachedFavoritesAlbum: StoryAlbum? = null
 
+    @Volatile
+    private var cachedFavoriteBooks: List<StoryAlbum> = emptyList()
+
     fun getCachedAlbums(): List<StoryAlbum> = cachedAlbums
 
     fun getCachedFavoritesAlbum(): StoryAlbum? = cachedFavoritesAlbum
+
+    fun getCachedFavoriteBooks(): List<StoryAlbum> = cachedFavoriteBooks
 
     fun findCachedAlbum(albumPath: String?): StoryAlbum? {
         if (albumPath.isNullOrEmpty()) return null
@@ -65,6 +70,7 @@ object StoryRepository {
     fun rebuildFavoritesFromCache(prefs: StoryPrefs): StoryAlbum? {
         val favAlbum = buildFavoritesAlbum(cachedAlbums, prefs)
         cachedFavoritesAlbum = favAlbum
+        cachedFavoriteBooks = buildFavoriteBooks(cachedAlbums, prefs)
         return favAlbum
     }
 
@@ -248,10 +254,24 @@ object StoryRepository {
             }
         }
 
-        // 3. 单独构建并缓存「宝贝最爱」精选专辑（由首页底部「宝贝最爱」Tab 专属展示，不混入故事架网格）
+        // 3. 单独构建并缓存「宝贝最爱」单集精选与整本故事书收藏（由首页底部「宝贝最爱」Tab 专属展示）
         cachedAlbums = albums
         cachedFavoritesAlbum = buildFavoritesAlbum(albums, prefs)
+        cachedFavoriteBooks = buildFavoriteBooks(albums, prefs)
         return albums
+    }
+
+    private fun buildFavoriteBooks(albums: List<StoryAlbum>, prefs: StoryPrefs): List<StoryAlbum> {
+        val favPaths = prefs.getFavoriteAlbumPaths()
+        if (favPaths.isEmpty()) return emptyList()
+        val albumMap = HashMap<String, StoryAlbum>()
+        albums.forEach { album ->
+            albumMap[album.dirPath] = album
+            album.subAlbums.forEach { sub ->
+                albumMap[sub.dirPath] = sub
+            }
+        }
+        return favPaths.mapNotNull { path -> albumMap[path] }
     }
 
     private fun buildFavoritesAlbum(albums: List<StoryAlbum>, prefs: StoryPrefs): StoryAlbum? {

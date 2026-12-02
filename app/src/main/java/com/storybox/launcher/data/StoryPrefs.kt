@@ -200,6 +200,36 @@ class StoryPrefs(context: Context) {
         return next
     }
 
+    // --- 宝贝最爱：整本故事书（专辑/合集）收藏列表（按收藏倒序持久化） ---
+    fun getFavoriteAlbumPaths(): List<String> {
+        val json = prefs.getString("favorite_albums_json", null) ?: return emptyList()
+        return try {
+            val type = object : TypeToken<List<String>>() {}.type
+            val raw: List<String>? = gson.fromJson(json, type)
+            raw?.filterNotNull().orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun isFavoriteAlbum(albumPath: String): Boolean =
+        getFavoriteAlbumPaths().contains(albumPath)
+
+    fun setFavoriteAlbum(albumPath: String, favorite: Boolean) {
+        val list = getFavoriteAlbumPaths().toMutableList()
+        list.remove(albumPath)
+        if (favorite) {
+            list.add(0, albumPath)
+        }
+        prefs.edit().putString("favorite_albums_json", gson.toJson(list)).apply()
+    }
+
+    fun toggleFavoriteAlbum(albumPath: String): Boolean {
+        val next = !isFavoriteAlbum(albumPath)
+        setFavoriteAlbum(albumPath, next)
+        return next
+    }
+
     private fun todayDateStr(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 

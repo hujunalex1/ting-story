@@ -56,9 +56,11 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     private lateinit var binding: ActivityMainBinding
     private val prefs by lazy { StoryBoxApp.instance.prefs }
     private var albums: List<StoryAlbum> = emptyList()
+    private var favoriteBooks: List<StoryAlbum> = emptyList()
     private var favoriteTracks: List<StoryTrack> = emptyList()
     private var selectedTab: Int = TAB_SHELF
     private lateinit var albumAdapter: AlbumAdapter
+    private lateinit var favoriteBooksAdapter: AlbumAdapter
     private lateinit var favoritesAdapter: FavoritesAdapter
     private var playbackService: StoryPlaybackService? = null
     private var bound = false
@@ -115,18 +117,17 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             else -> 2
         }
         binding.rvAlbums.layoutManager = GridLayoutManager(this, spanCount)
-        albumAdapter = AlbumAdapter { album ->
-            val targetCls = if (album.isCollection) CollectionActivity::class.java else AlbumActivity::class.java
-            val intent = Intent(this, targetCls).apply {
-                putExtra("album_path", album.dirPath)
-                putExtra("album_name", album.name)
-            }
-            startActivity(intent)
-            MotionKit.applyForwardTransition(this)
-        }
+        albumAdapter = AlbumAdapter(onClick = { album -> openAlbumOrCollection(album) })
         binding.rvAlbums.adapter = albumAdapter
 
-        // 「宝贝最爱」单集收藏列表
+        // 「宝贝最爱」：整本故事书水彩卡片网格 + 单集收藏列表
+        binding.rvFavoriteBooks.layoutManager = GridLayoutManager(this, spanCount)
+        favoriteBooksAdapter = AlbumAdapter(
+            onClick = { album -> openAlbumOrCollection(album) },
+            onLongClick = { album -> handleRemoveFavoriteBook(album) }
+        )
+        binding.rvFavoriteBooks.adapter = favoriteBooksAdapter
+
         binding.rvFavorites.layoutManager = LinearLayoutManager(this)
         favoritesAdapter = FavoritesAdapter(
             onPlayClick = { idx -> playFavoritesAt(idx) },
@@ -147,10 +148,12 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             switchTab(TAB_SHELF, animate = true)
         }
 
-        // 底部全宽大按键导航栏
+        // 底部全宽大按键导航栏（轻触按压反馈 + 无越界水波纹）
+        binding.tabShelf.applyTactilePress(pressedScale = 0.95f)
         binding.tabShelf.setOnClickListener {
             switchTab(TAB_SHELF, animate = true)
         }
+        binding.tabFavorites.applyTactilePress(pressedScale = 0.95f)
         binding.tabFavorites.setOnClickListener {
             switchTab(TAB_FAVORITES, animate = true)
         }
@@ -227,15 +230,21 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         val hideView: View = if (isShelf) binding.favoritesTabContainer else binding.shelfTabContainer
         hideView.animate().cancel()
         hideView.visibility = View.GONE
+        hideView.translationX = 0f
         showView.animate().cancel()
         showView.visibility = View.VISIBLE
         if (reduced) {
             showView.alpha = 1f
+            showView.translationX = 0f
         } else {
+            // 方向呼应：右切「宝贝最爱」从右轻入，左回「故事架」从左轻入
+            val slidePx = (if (isShelf) -12f else 12f) * resources.displayMetrics.density
             showView.alpha = 0f
+            showView.translationX = slidePx
             showView.animate()
                 .alpha(1f)
-                .setDuration(180L)
+                .translationX(0f)
+                .setDuration(220L)
                 .setInterpolator(MotionKit.EASE_OUT)
                 .start()
         }
@@ -246,45 +255,106 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         val inactiveColor = ContextCompat.getColor(this, R.color.ink_secondary)
 
         if (isShelf) {
-            binding.tabShelfPill.setBackgroundResource(R.drawable.bg_nav_pill_shelf)
             binding.ivTabShelf.setImageResource(R.drawable.ic_nav_shelf_filled)
             binding.ivTabShelf.setColorFilter(shelfActiveColor)
             binding.tvTabShelf.setTextColor(shelfActiveColor)
             binding.tvTabShelf.setTypeface(null, Typeface.BOLD)
 
-            binding.tabFavoritesPill.background = null
             binding.ivTabFavorites.setImageResource(R.drawable.ic_heart_outline)
             binding.ivTabFavorites.setColorFilter(inactiveColor)
             binding.tvTabFavorites.setTextColor(inactiveColor)
             binding.tvTabFavorites.setTypeface(null, Typeface.NORMAL)
 
-            if (!reduced) animateNavPillPop(binding.tabShelfPill)
+            animateNavIndicator(
+                activePill = binding.tabShelfPill,
+                inactivePill = binding.tabFavoritesPill,
+                activeIcon = binding.ivTabShelf,
+                useHeartPop = false,
+                animate = !reduced
+            )
         } else {
-            binding.tabShelfPill.background = null
             binding.ivTabShelf.setImageResource(R.drawable.ic_nav_shelf_outline)
             binding.ivTabShelf.setColorFilter(inactiveColor)
             binding.tvTabShelf.setTextColor(inactiveColor)
             binding.tvTabShelf.setTypeface(null, Typeface.NORMAL)
 
-            binding.tabFavoritesPill.setBackgroundResource(R.drawable.bg_nav_pill_fav)
             binding.ivTabFavorites.setImageResource(R.drawable.ic_heart_filled)
             binding.ivTabFavorites.setColorFilter(favIconActiveColor)
             binding.tvTabFavorites.setTextColor(favLabelActiveColor)
             binding.tvTabFavorites.setTypeface(null, Typeface.BOLD)
 
-            if (!reduced) animateNavPillPop(binding.tabFavoritesPill)
+            animateNavIndicator(
+                activePill = binding.tabFavoritesPill,
+                inactivePill = binding.tabShelfPill,
+                activeIcon = binding.ivTabFavorites,
+                useHeartPop = true,
+                animate = !reduced
+            )
         }
     }
 
-    private fun animateNavPillPop(pill: View) {
-        pill.animate().cancel()
-        pill.scaleX = 0.84f
-        pill.scaleY = 0.92f
-        pill.animate()
+    /**
+     * 胶囊底色与图标解耦：胶囊从中心横向展开（绝不压扁图标），图标做等比轻弹反馈。
+     */
+    private fun animateNavIndicator(
+        activePill: View,
+        inactivePill: View,
+        activeIcon: View,
+        useHeartPop: Boolean,
+        animate: Boolean
+    ) {
+        activePill.animate().cancel()
+        inactivePill.animate().cancel()
+        activeIcon.animate().cancel()
+
+        if (!animate) {
+            activePill.visibility = View.VISIBLE
+            activePill.alpha = 1f
+            activePill.scaleX = 1f
+            inactivePill.visibility = View.INVISIBLE
+            inactivePill.alpha = 0f
+            inactivePill.scaleX = 1f
+            activeIcon.scaleX = 1f
+            activeIcon.scaleY = 1f
+            return
+        }
+
+        // 1. 失活胶囊快速淡出收回
+        if (inactivePill.visibility == View.VISIBLE) {
+            inactivePill.animate()
+                .alpha(0f)
+                .scaleX(0.55f)
+                .setDuration(MotionKit.DUR_EXIT_FAST)
+                .setInterpolator(MotionKit.EASE_EXIT)
+                .withEndAction {
+                    inactivePill.visibility = View.INVISIBLE
+                    inactivePill.scaleX = 1f
+                }
+                .start()
+        }
+
+        // 2. 激活胶囊从中心自然展开（只缩放底色 View，不影响图标比例）
+        activePill.visibility = View.VISIBLE
+        activePill.alpha = 0f
+        activePill.scaleX = 0.45f
+        activePill.animate()
+            .alpha(1f)
             .scaleX(1f)
-            .scaleY(1f)
             .setDuration(MotionKit.DUR_SNAP)
             .setInterpolator(MotionKit.SPRING_SNAP)
+            .start()
+
+        // 3. 图标等比微弹（书本干脆 snap，红心柔和 pop）
+        val startScale = if (useHeartPop) 0.84f else 0.90f
+        val duration = if (useHeartPop) MotionKit.DUR_POP else MotionKit.DUR_SNAP
+        val interpolator = if (useHeartPop) MotionKit.SPRING_POP else MotionKit.SPRING_SNAP
+        activeIcon.scaleX = startScale
+        activeIcon.scaleY = startScale
+        activeIcon.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(duration)
+            .setInterpolator(interpolator)
             .start()
     }
 
@@ -371,23 +441,67 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         }
     }
 
+    private fun openAlbumOrCollection(album: StoryAlbum) {
+        val targetCls = if (album.isCollection) CollectionActivity::class.java else AlbumActivity::class.java
+        val intent = Intent(this, targetCls).apply {
+            putExtra("album_path", album.dirPath)
+            putExtra("album_name", album.name)
+        }
+        startActivity(intent)
+        MotionKit.applyForwardTransition(this)
+    }
+
     private fun renderFavoritesTab() {
+        favoriteBooks = StoryRepository.getCachedFavoriteBooks()
         val favAlbum = StoryRepository.getCachedFavoritesAlbum()
         favoriteTracks = favAlbum?.tracks ?: emptyList()
-        if (favoriteTracks.isEmpty()) {
+
+        if (favoriteBooks.isEmpty() && favoriteTracks.isEmpty()) {
             binding.favoritesContentGroup.visibility = View.GONE
             binding.favoritesEmptyContainer.visibility = View.VISIBLE
+            return
+        }
+
+        binding.favoritesEmptyContainer.visibility = View.GONE
+        binding.favoritesContentGroup.visibility = View.VISIBLE
+
+        val svc = playbackService
+        if (favoriteBooks.isNotEmpty()) {
+            binding.favBooksSection.visibility = View.VISIBLE
+            binding.tvFavBooksCount.text = "${favoriteBooks.size} 本"
+            favoriteBooksAdapter.submitList(favoriteBooks)
+            favoriteBooksAdapter.updatePlayingAlbumPath(svc?.currentTrack?.albumPath)
         } else {
-            binding.favoritesEmptyContainer.visibility = View.GONE
-            binding.favoritesContentGroup.visibility = View.VISIBLE
+            binding.favBooksSection.visibility = View.GONE
+        }
+
+        if (favoriteTracks.isNotEmpty()) {
+            binding.favTracksSection.visibility = View.VISIBLE
             binding.tvFavSubtitle.text = "共 ${favoriteTracks.size} 个故事 · 自动连播"
             favoritesAdapter.submitList(favoriteTracks)
-            val svc = playbackService
             favoritesAdapter.updatePlaybackState(
                 svc?.currentTrack?.filePath,
                 svc?.isPlaying == true
             )
+        } else {
+            binding.favTracksSection.visibility = View.GONE
         }
+    }
+
+    private fun handleRemoveFavoriteBook(album: StoryAlbum) {
+        prefs.setFavoriteAlbum(album.dirPath, false)
+        StoryRepository.rebuildFavoritesFromCache(prefs)
+        renderFavoritesTab()
+
+        val cleanName = StoryRepository.cleanAlbumDisplayName(album.name)
+        Snackbar.make(binding.homeRoot, "已取消收藏《$cleanName》", Snackbar.LENGTH_LONG)
+            .setAnchorView(binding.bottomNavBar)
+            .setAction(R.string.action_undo) {
+                prefs.setFavoriteAlbum(album.dirPath, true)
+                StoryRepository.rebuildFavoritesFromCache(prefs)
+                renderFavoritesTab()
+            }
+            .show()
     }
 
     private fun playFavoritesAt(index: Int) {
@@ -468,6 +582,7 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             binding.continueCard.visibility = View.GONE
         }
         albumAdapter.updatePlayingAlbumPath(activeTrack?.albumPath)
+        favoriteBooksAdapter.updatePlayingAlbumPath(activeTrack?.albumPath)
         favoritesAdapter.updatePlaybackState(activeTrack?.filePath, svc?.isPlaying == true)
 
         // 休息/超时锁定
@@ -545,7 +660,8 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     }
 
     private class AlbumAdapter(
-        private val onClick: (StoryAlbum) -> Unit
+        private val onClick: (StoryAlbum) -> Unit,
+        private val onLongClick: ((StoryAlbum) -> Unit)? = null
     ) : RecyclerView.Adapter<AlbumAdapter.VH>() {
 
         private var items: List<StoryAlbum> = emptyList()
@@ -580,6 +696,14 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             ClothBookBinder.bindCard(holder.b, album, isPlayingBook = isPlaying)
             holder.itemView.applyTactilePress()
             holder.itemView.setOnClickListener { onClick(album) }
+            if (onLongClick != null) {
+                holder.itemView.setOnLongClickListener {
+                    onLongClick.invoke(album)
+                    true
+                }
+            } else {
+                holder.itemView.setOnLongClickListener(null)
+            }
         }
     }
 

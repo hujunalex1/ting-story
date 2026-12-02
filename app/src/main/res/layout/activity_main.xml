@@ -279,161 +279,196 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Tab 2：宝贝最爱专属页（列表态 + 暖灯小兔空状态） -->
+            <!-- Tab 2：宝贝最爱专属页（喜欢的故事书卡片 + 喜欢的单集列表 + 空状态） -->
             <FrameLayout
                 android:id="@+id/favoritesTabContainer"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:visibility="gone">
 
-                <!-- 列表态：暖灯小兔主角卡 + 收藏单集列表 -->
-                <LinearLayout
+                <!-- 统一顺滑滚动容器：上方整本故事书水彩书架，下方单集收藏与全部播放 -->
+                <androidx.core.widget.NestedScrollView
                     android:id="@+id/favoritesContentGroup"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:orientation="vertical">
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/favHeroCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="22dp"
-                        android:layout_marginBottom="16dp"
-                        app:cardBackgroundColor="@color/surface_container"
-                        app:cardCornerRadius="22dp"
-                        app:cardElevation="3dp"
-                        app:strokeWidth="0dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="14dp">
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:layout_width="96dp"
-                                android:layout_height="96dp"
-                                app:cardBackgroundColor="@color/cloth_rose_start"
-                                app:cardCornerRadius="16dp"
-                                app:cardElevation="3dp"
-                                app:strokeWidth="0dp">
-
-                                <ImageView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:contentDescription="@string/nav_tab_favorites"
-                                    android:scaleType="centerCrop"
-                                    android:src="@drawable/cover_scene_bunny_lantern" />
-                            </com.google.android.material.card.MaterialCardView>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="15dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_nav_pill_fav"
-                                    android:paddingHorizontal="9dp"
-                                    android:paddingVertical="3dp"
-                                    android:text="@string/favorites_badge_tag"
-                                    android:textColor="@color/cloth_rose_ink"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="5dp"
-                                    android:text="@string/nav_tab_favorites"
-                                    android:textColor="@color/ink_primary"
-                                    android:textSize="19sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tvFavSubtitle"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:fontFeatureSettings="tnum"
-                                    android:maxLines="1"
-                                    android:textColor="@color/ink_secondary"
-                                    android:textSize="12.5sp" />
-
-                                <LinearLayout
-                                    android:id="@+id/btnFavPlayAll"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="10dp"
-                                    android:background="@drawable/bg_play_all_btn"
-                                    android:clickable="true"
-                                    android:elevation="2dp"
-                                    android:focusable="true"
-                                    android:gravity="center_vertical"
-                                    android:minHeight="38dp"
-                                    android:orientation="horizontal"
-                                    android:paddingHorizontal="16dp"
-                                    android:paddingVertical="8dp">
-
-                                    <ImageView
-                                        android:layout_width="13dp"
-                                        android:layout_height="13dp"
-                                        android:importantForAccessibility="no"
-                                        android:src="@drawable/ic_play"
-                                        app:tint="@color/ink_on_primary" />
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="6dp"
-                                        android:text="@string/favorites_play_all"
-                                        android:textColor="@color/ink_on_primary"
-                                        android:textSize="13sp"
-                                        android:textStyle="bold" />
-                                </LinearLayout>
-                            </LinearLayout>
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                    android:clipToPadding="false"
+                    android:fillViewport="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="22dp"
-                        android:paddingBottom="6dp">
+                        android:orientation="vertical"
+                        android:paddingBottom="20dp">
 
-                        <TextView
-                            android:layout_width="0dp"
+                        <!-- 区块 1：喜欢的故事书（整本专辑/合集水彩卡片） -->
+                        <LinearLayout
+                            android:id="@+id/favBooksSection"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/favorites_list_title"
-                            android:textColor="@color/ink_primary"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            android:layout_marginBottom="16dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="22dp"
+                                android:paddingBottom="6dp">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="@string/favorites_books_title"
+                                    android:textColor="@color/ink_primary"
+                                    android:textSize="17sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvFavBooksCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFeatureSettings="tnum"
+                                    android:textColor="@color/ink_secondary"
+                                    android:textSize="13sp" />
+                            </LinearLayout>
+
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/rvFavoriteBooks"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:nestedScrollingEnabled="false"
+                                android:paddingHorizontal="16dp" />
+                        </LinearLayout>
+
+                        <!-- 区块 2：喜欢的单集（暖灯小兔连播卡 + 单集列表） -->
+                        <LinearLayout
+                            android:id="@+id/favTracksSection"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/favorites_list_hint"
-                            android:textColor="@color/ink_secondary"
-                            android:textSize="12.5sp" />
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/favHeroCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginHorizontal="22dp"
+                                android:layout_marginBottom="14dp"
+                                app:cardBackgroundColor="@color/surface_container"
+                                app:cardCornerRadius="22dp"
+                                app:cardElevation="3dp"
+                                app:strokeWidth="0dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:padding="14dp">
+
+                                    <com.google.android.material.card.MaterialCardView
+                                        android:layout_width="86dp"
+                                        android:layout_height="86dp"
+                                        app:cardBackgroundColor="@color/cloth_rose_start"
+                                        app:cardCornerRadius="16dp"
+                                        app:cardElevation="3dp"
+                                        app:strokeWidth="0dp">
+
+                                        <ImageView
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:contentDescription="@string/favorites_list_title"
+                                            android:scaleType="centerCrop"
+                                            android:src="@drawable/cover_scene_bunny_lantern" />
+                                    </com.google.android.material.card.MaterialCardView>
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="14dp"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:background="@drawable/bg_nav_pill_fav"
+                                            android:paddingHorizontal="9dp"
+                                            android:paddingVertical="3dp"
+                                            android:text="@string/favorites_badge_tag"
+                                            android:textColor="@color/cloth_rose_ink"
+                                            android:textSize="11sp"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="4dp"
+                                            android:text="@string/favorites_list_title"
+                                            android:textColor="@color/ink_primary"
+                                            android:textSize="18sp"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:id="@+id/tvFavSubtitle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
+                                            android:ellipsize="end"
+                                            android:fontFeatureSettings="tnum"
+                                            android:maxLines="1"
+                                            android:textColor="@color/ink_secondary"
+                                            android:textSize="12.5sp" />
+
+                                        <LinearLayout
+                                            android:id="@+id/btnFavPlayAll"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="9dp"
+                                            android:background="@drawable/bg_play_all_btn"
+                                            android:clickable="true"
+                                            android:elevation="2dp"
+                                            android:focusable="true"
+                                            android:gravity="center_vertical"
+                                            android:minHeight="36dp"
+                                            android:orientation="horizontal"
+                                            android:paddingHorizontal="15dp"
+                                            android:paddingVertical="7dp">
+
+                                            <ImageView
+                                                android:layout_width="13dp"
+                                                android:layout_height="13dp"
+                                                android:importantForAccessibility="no"
+                                                android:src="@drawable/ic_play"
+                                                app:tint="@color/ink_on_primary" />
+
+                                            <TextView
+                                                android:layout_width="wrap_content"
+                                                android:layout_height="wrap_content"
+                                                android:layout_marginStart="6dp"
+                                                android:text="@string/favorites_play_all"
+                                                android:textColor="@color/ink_on_primary"
+                                                android:textSize="13sp"
+                                                android:textStyle="bold" />
+                                        </LinearLayout>
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/rvFavorites"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:nestedScrollingEnabled="false"
+                                android:paddingHorizontal="12dp" />
+                        </LinearLayout>
                     </LinearLayout>
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvFavorites"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:clipToPadding="false"
-                        android:paddingHorizontal="12dp"
-                        android:paddingBottom="16dp" />
-                </LinearLayout>
+                </androidx.core.widget.NestedScrollView>
 
                 <!-- 收藏空状态：暖灯小兔圆形水彩插画 + 一键跳回故事架 -->
                 <LinearLayout
@@ -523,7 +558,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@null"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -532,10 +567,14 @@
                     android:paddingVertical="4dp">
 
                     <FrameLayout
-                        android:id="@+id/tabShelfPill"
                         android:layout_width="68dp"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_nav_pill_shelf">
+                        android:layout_height="34dp">
+
+                        <View
+                            android:id="@+id/tabShelfPill"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_nav_pill_shelf" />
 
                         <ImageView
                             android:id="@+id/ivTabShelf"
@@ -563,7 +602,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@null"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -572,9 +611,16 @@
                     android:paddingVertical="4dp">
 
                     <FrameLayout
-                        android:id="@+id/tabFavoritesPill"
                         android:layout_width="68dp"
                         android:layout_height="34dp">
+
+                        <View
+                            android:id="@+id/tabFavoritesPill"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:alpha="0"
+                            android:background="@drawable/bg_nav_pill_fav"
+                            android:visibility="invisible" />
 
                         <ImageView
                             android:id="@+id/ivTabFavorites"
