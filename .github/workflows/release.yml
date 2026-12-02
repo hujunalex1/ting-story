@@ -62,7 +62,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.TING_KEYSTORE_BASE64 }}
         run: |
           if [[ -n "${KEYSTORE_BASE64}" ]]; then
-            echo "${KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.jks"
+            printf '%s' "${KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 --decode > "${RUNNER_TEMP}/release.jks"
             echo "TING_KEYSTORE_FILE=${RUNNER_TEMP}/release.jks" >> "$GITHUB_ENV"
             echo "mode=release" >> "$GITHUB_OUTPUT"
             echo "使用正式签名（Secrets 已配置）"
@@ -78,7 +78,14 @@ jobs:
           TING_KEY_PASSWORD: ${{ secrets.TING_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease -PversionName="${{ steps.version.outputs.version }}" --no-daemon --stacktrace
+          for attempt in 1 2; do
+            if ./gradlew assembleRelease -PversionName="${{ steps.version.outputs.version }}" --no-daemon --stacktrace; then
+              exit 0
+            fi
+            echo "::warning::Gradle build attempt ${attempt} failed, retrying in 10s..."
+            sleep 10
+          done
+          exit 1
 
       - name: Rename APK & checksum
         shell: bash
