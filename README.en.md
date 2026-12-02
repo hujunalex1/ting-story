@@ -177,15 +177,6 @@ app/src/main/java/com/storybox/launcher/
 
 ---
 
-## 🗺️ Roadmap
-
-- [ ] Aliyun Drive official Open Platform OAuth2 QR login
-- [ ] One-tap full-album cloud pre-caching with progress tracking
-- [ ] Embedded ID3 album art extraction & multi-child profiles
-- [x] GitHub Actions workflow for signed release APKs
-
----
-
 ## ⚖️ Disclaimer
 
 **TingStory** is strictly a local and personal cloud audio player. It does **not** bundle, host, or distribute any audio or copyrighted third-party content. All audio files come from the user's own local storage or personal cloud drives.
