@@ -94,7 +94,12 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             renderFavoriteBookButton(nowFav)
             MotionKit.animateHeartToggle(binding.btnFavoriteAlbum, nowFav)
             val msg = if (nowFav) "已把整本故事书收进「宝贝最爱」" else "已取消收藏这本故事书"
-            Snackbar.make(binding.albumRoot, msg, Snackbar.LENGTH_SHORT).show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                anchorContainer = binding.albumRoot,
+                message = msg,
+                tone = com.storybox.launcher.ui.StoryNotice.Tone.FAVORITE,
+                anchorView = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+            )
         }
         binding.miniPlayerBar.applyTactilePress()
         binding.miniPlayerBar.setOnClickListener {
@@ -229,25 +234,31 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, updatedTracks.size, doneCount)
             trackAdapter.setTracks(updatedTracks, isFavorites = true)
 
-            Snackbar.make(binding.albumRoot, "已从「宝贝最爱」移除", Snackbar.LENGTH_LONG)
-                .setAction(R.string.action_undo) {
-                    prefs.setFavoriteTrack(track.filePath, true)
-                    val restored = (listOf(track) + (album?.tracks ?: emptyList()))
-                        .distinctBy { it.filePath }
-                        .mapIndexed { idx, t -> t.copy(index = idx) }
-                    album = album?.copy(tracks = restored)
-                    val restoredDone = restored.count { prefs.isTrackCompleted(it.filePath) }
-                    binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, restored.size, restoredDone)
-                    trackAdapter.setTracks(restored, isFavorites = true)
-                }
-                .show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                anchorContainer = binding.albumRoot,
+                message = "已从「宝贝最爱」移除",
+                duration = Snackbar.LENGTH_LONG,
+                tone = com.storybox.launcher.ui.StoryNotice.Tone.FAVORITE,
+                anchorView = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null,
+                actionRes = R.string.action_undo
+            ) {
+                prefs.setFavoriteTrack(track.filePath, true)
+                val restored = (listOf(track) + (album?.tracks ?: emptyList()))
+                    .distinctBy { it.filePath }
+                    .mapIndexed { idx, t -> t.copy(index = idx) }
+                album = album?.copy(tracks = restored)
+                val restoredDone = restored.count { prefs.isTrackCompleted(it.filePath) }
+                binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, restored.size, restoredDone)
+                trackAdapter.setTracks(restored, isFavorites = true)
+            }
         } else {
             trackAdapter.notifyItemChanged(position)
-            Snackbar.make(
-                binding.albumRoot,
-                if (nowFav) "已加入「宝贝最爱」" else "已取消收藏",
-                Snackbar.LENGTH_SHORT
-            ).show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                anchorContainer = binding.albumRoot,
+                message = if (nowFav) "已加入「宝贝最爱」" else "已取消收藏",
+                tone = com.storybox.launcher.ui.StoryNotice.Tone.FAVORITE,
+                anchorView = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+            )
         }
     }
 

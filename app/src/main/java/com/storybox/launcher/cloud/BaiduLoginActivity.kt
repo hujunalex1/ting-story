@@ -108,7 +108,12 @@ class BaiduLoginActivity : AppCompatActivity() {
     private fun extractAndVerifyCookie() {
         val cookie = collectBaiduCookies()
         if (!cookie.contains("BDUSS=")) {
-            Snackbar.make(binding.baiduLoginRoot, "尚未检测到登录态（BDUSS），请先完成百度账号登录", Snackbar.LENGTH_LONG).show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                binding.baiduLoginRoot,
+                "尚未检测到登录态（BDUSS），请先完成百度账号登录",
+                Snackbar.LENGTH_LONG,
+                tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+            )
             return
         }
         verifyAndSave(cookie = cookie, accessToken = "")
@@ -135,7 +140,11 @@ class BaiduLoginActivity : AppCompatActivity() {
                 val cookie = etCookie.text.toString().trim()
                 val token = etToken.text.toString().trim()
                 if (cookie.isEmpty() && token.isEmpty()) {
-                    Snackbar.make(binding.baiduLoginRoot, "请至少填写 Cookie 或 AccessToken", Snackbar.LENGTH_SHORT).show()
+                    com.storybox.launcher.ui.StoryNotice.show(
+                        binding.baiduLoginRoot,
+                        "请至少填写 Cookie 或 AccessToken",
+                        tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+                    )
                     return@setPositiveButton
                 }
                 verifyAndSave(cookie = cookie, accessToken = token)
@@ -166,7 +175,12 @@ class BaiduLoginActivity : AppCompatActivity() {
                 finish()
             } catch (e: Exception) {
                 binding.tvBaiduHint.text = "验证失败：${e.message}"
-                Snackbar.make(binding.baiduLoginRoot, e.message ?: "验证失败", Snackbar.LENGTH_LONG).show()
+                com.storybox.launcher.ui.StoryNotice.show(
+                    binding.baiduLoginRoot,
+                    e.message ?: "验证失败",
+                    Snackbar.LENGTH_LONG,
+                    tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+                )
             }
         }
     }

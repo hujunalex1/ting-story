@@ -120,7 +120,11 @@ class QuarkLoginActivity : AppCompatActivity() {
     private fun extractAndVerifyCookie() {
         val cookie = collectQuarkCookies()
         if (cookie.isBlank()) {
-            Snackbar.make(binding.quarkLoginRoot, "暂未检测到夸克登录 Cookie，请先完成登录", Snackbar.LENGTH_SHORT).show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                binding.quarkLoginRoot,
+                "暂未检测到夸克登录 Cookie，请先完成登录",
+                tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+            )
             return
         }
         verifyAndSaveCookie(cookie)
@@ -163,7 +167,12 @@ class QuarkLoginActivity : AppCompatActivity() {
                 finish()
             } catch (e: Exception) {
                 binding.tvQuarkHint.text = "验证失败：${e.message}"
-                Snackbar.make(binding.quarkLoginRoot, e.message ?: "验证失败", Snackbar.LENGTH_LONG).show()
+                com.storybox.launcher.ui.StoryNotice.show(
+                    binding.quarkLoginRoot,
+                    e.message ?: "验证失败",
+                    Snackbar.LENGTH_LONG,
+                    tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+                )
             }
         }
     }

@@ -68,11 +68,10 @@ class CloudBrowserActivity : AppCompatActivity() {
                 navStack.add(NavLevel(item.id, item.name))
                 loadCurrentFolder()
             } else {
-                Snackbar.make(
+                com.storybox.launcher.ui.StoryNotice.show(
                     binding.cloudBrowserRoot,
-                    "点击上方按钮即可将当前目录挂载到儿童桌面",
-                    Snackbar.LENGTH_SHORT
-                ).show()
+                    "点击上方按钮即可将当前目录挂载到儿童桌面"
+                )
             }
         }
         binding.rvCloudFiles.adapter = fileAdapter
@@ -171,11 +170,11 @@ class CloudBrowserActivity : AppCompatActivity() {
                     .show()
             }
             else -> {
-                Snackbar.make(
+                com.storybox.launcher.ui.StoryNotice.show(
                     binding.cloudBrowserRoot,
                     "当前文件夹内没有可播放的音频或故事子目录",
                     Snackbar.LENGTH_LONG
-                ).show()
+                )
             }
         }
     }
@@ -205,11 +204,11 @@ class CloudBrowserActivity : AppCompatActivity() {
                         tracks = tracks
                     )
                 )
-                Snackbar.make(
+                com.storybox.launcher.ui.StoryNotice.show(
                     binding.cloudBrowserRoot,
                     "已挂载「$displayName」（${tracks.size} 集）到儿童桌面",
                     Snackbar.LENGTH_LONG
-                ).show()
+                )
             }
             .setNegativeButton("取消", null)
             .show()
@@ -258,11 +257,11 @@ class CloudBrowserActivity : AppCompatActivity() {
                 binding.btnMountCurrentFolder.text = "挂载为合集卡片（含 ${subFolders.size} 个子文件夹）"
 
                 if (books.isEmpty()) {
-                    Snackbar.make(
+                    com.storybox.launcher.ui.StoryNotice.show(
                         binding.cloudBrowserRoot,
                         "子文件夹内未扫描到可播放的音频文件",
                         Snackbar.LENGTH_LONG
-                    ).show()
+                    )
                 } else {
                     val totalTracks = books.sumOf { it.tracks.size }
                     cloudStore.saveMountedAlbum(
@@ -275,22 +274,23 @@ class CloudBrowserActivity : AppCompatActivity() {
                             subAlbums = books
                         )
                     )
-                    Snackbar.make(
+                    com.storybox.launcher.ui.StoryNotice.show(
                         binding.cloudBrowserRoot,
                         "已挂载合集「$displayName」（${books.size} 部 · $totalTracks 集）",
                         Snackbar.LENGTH_LONG
-                    ).show()
+                    )
                 }
             } catch (e: Exception) {
                 binding.progressLoading.visibility = View.GONE
                 binding.btnMountCurrentFolder.isEnabled = true
                 isScanningCollection = false
                 binding.btnMountCurrentFolder.text = "挂载为合集卡片（含 ${subFolders.size} 个子文件夹）"
-                Snackbar.make(
+                com.storybox.launcher.ui.StoryNotice.show(
                     binding.cloudBrowserRoot,
                     "扫描失败：${e.message}",
-                    Snackbar.LENGTH_LONG
-                ).show()
+                    Snackbar.LENGTH_LONG,
+                    tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+                )
             }
         }
     }

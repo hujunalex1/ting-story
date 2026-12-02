@@ -102,7 +102,12 @@ class CollectionActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             renderFavoriteCollectionButton(nowFav)
             MotionKit.animateHeartToggle(binding.btnFavoriteCollection, nowFav)
             val msg = if (nowFav) "已把这套合集收进「宝贝最爱」" else "已取消收藏这套合集"
-            com.google.android.material.snackbar.Snackbar.make(binding.collectionRoot, msg, com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                anchorContainer = binding.collectionRoot,
+                message = msg,
+                tone = com.storybox.launcher.ui.StoryNotice.Tone.FAVORITE,
+                anchorView = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+            )
         }
         binding.miniPlayerBar.applyTactilePress()
         binding.miniPlayerBar.setOnClickListener {

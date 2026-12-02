@@ -272,22 +272,18 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         val nowFav = prefs.toggleFavoriteTrack(track.filePath)
         MotionKit.animateHeartToggle(binding.ivFavoriteIcon, nowFav)
         render()
-        com.google.android.material.snackbar.Snackbar.make(
-            binding.playerRoot,
-            if (nowFav) "已加入「宝贝最爱」" else "已从「宝贝最爱」移除",
-            com.google.android.material.snackbar.Snackbar.LENGTH_SHORT
-        ).show()
+        com.storybox.launcher.ui.StoryNotice.show(
+            anchorContainer = binding.playerRoot,
+            message = if (nowFav) "已加入「宝贝最爱」" else "已从「宝贝最爱」移除",
+            tone = com.storybox.launcher.ui.StoryNotice.Tone.FAVORITE
+        )
     }
 
     private fun showSleepTimerDialog() {
-        val modes = SleepTimerMode.values()
-        val labels = modes.map { it.label }.toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle("睡眠定时关闭")
-            .setItems(labels) { _, which ->
-                playbackService?.setSleepTimer(modes[which])
-            }
-            .show()
+        val currentMode = playbackService?.sleepTimerMode ?: SleepTimerMode.OFF
+        com.storybox.launcher.ui.StoryDialogs.showSleepTimerSheet(this, currentMode) { mode ->
+            playbackService?.setSleepTimer(mode)
+        }
     }
 
     private fun showPlaylistBottomSheet() {
@@ -295,11 +291,16 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         val tracks = svc.playlist
         if (tracks.isEmpty()) return
 
-        val dialog = BottomSheetDialog(this)
+        val dialog = BottomSheetDialog(this).apply {
+            setOnShowListener {
+                val sheet = findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                sheet?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            }
+        }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ContextCompat.getColor(context, R.color.surface_container))
-            setPadding(dp(20), dp(18), dp(20), dp(24))
+            setBackgroundResource(R.drawable.bg_sheet_surface)
+            setPadding(dp(20), dp(14), dp(20), dp(24))
         }
         val baseBottom = dp(24)
         ViewCompat.setOnApplyWindowInsetsListener(container) { v, insets ->

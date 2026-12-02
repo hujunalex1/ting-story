@@ -76,7 +76,7 @@ class CloudSourcesActivity : AppCompatActivity() {
     private fun confirmClearCache() {
         val curMb = StoryBoxApp.instance.getAudioCacheSizeMb()
         if (curMb <= 0) {
-            Snackbar.make(binding.cloudSourcesRoot, "当前暂无可清理的离线音频缓存", Snackbar.LENGTH_SHORT).show()
+            com.storybox.launcher.ui.StoryNotice.show(binding.cloudSourcesRoot, "当前暂无可清理的离线音频缓存")
             return
         }
         MaterialAlertDialogBuilder(this)
@@ -86,7 +86,7 @@ class CloudSourcesActivity : AppCompatActivity() {
                 lifecycleScope.launch {
                     val freed = withContext(Dispatchers.IO) { StoryBoxApp.instance.clearAudioCache() }
                     renderLists()
-                    Snackbar.make(binding.cloudSourcesRoot, "已释放约 $freed MB 离线缓存", Snackbar.LENGTH_SHORT).show()
+                    com.storybox.launcher.ui.StoryNotice.show(binding.cloudSourcesRoot, "已释放约 $freed MB 离线缓存")
                 }
             }
             .setNegativeButton("取消", null)
@@ -124,11 +124,11 @@ class CloudSourcesActivity : AppCompatActivity() {
                             Intent(this, CloudBrowserActivity::class.java).putExtra("source_id", src.id)
                         )
                     } else {
-                        Snackbar.make(
+                        com.storybox.launcher.ui.StoryNotice.show(
                             binding.cloudSourcesRoot,
                             "${src.type.displayName}已保存凭据，当前建议通过 WebDAV / OpenList 挂载播放",
                             Snackbar.LENGTH_LONG
-                        ).show()
+                        )
                     }
                 }
                 row.sourceRowRoot.setOnClickListener { openBrowser() }
@@ -179,12 +179,15 @@ class CloudSourcesActivity : AppCompatActivity() {
                 row.btnRemoveAlbum.setOnClickListener {
                     cloudStore.removeMountedAlbum(album.id)
                     renderLists()
-                    Snackbar.make(binding.cloudSourcesRoot, "已移除「${album.name}」", Snackbar.LENGTH_LONG)
-                        .setAction(R.string.action_undo) {
-                            cloudStore.saveMountedAlbum(album)
-                            renderLists()
-                        }
-                        .show()
+                    com.storybox.launcher.ui.StoryNotice.show(
+                        anchorContainer = binding.cloudSourcesRoot,
+                        message = "已移除「${album.name}」",
+                        duration = Snackbar.LENGTH_LONG,
+                        actionRes = R.string.action_undo
+                    ) {
+                        cloudStore.saveMountedAlbum(album)
+                        renderLists()
+                    }
                 }
                 binding.containerMountedAlbums.addView(row.root)
             }
@@ -194,10 +197,14 @@ class CloudSourcesActivity : AppCompatActivity() {
     private fun syncMountedAlbum(album: MountedCloudAlbum) {
         val src = cloudStore.getSourceById(album.sourceId)
         if (src == null) {
-            Snackbar.make(binding.cloudSourcesRoot, "找不到对应的网盘账号", Snackbar.LENGTH_SHORT).show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                binding.cloudSourcesRoot,
+                "找不到对应的网盘账号",
+                tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+            )
             return
         }
-        Snackbar.make(binding.cloudSourcesRoot, "正在同步「${album.name}」目录…", Snackbar.LENGTH_SHORT).show()
+        com.storybox.launcher.ui.StoryNotice.show(binding.cloudSourcesRoot, "正在同步「${album.name}」目录…")
         lifecycleScope.launch {
             try {
                 if (album.subAlbums.isNotEmpty()) {
@@ -207,15 +214,18 @@ class CloudSourcesActivity : AppCompatActivity() {
                     }
                     val books = CloudManager.scanCollectionBooks(src, subFolders)
                     if (books.isEmpty()) {
-                        Snackbar.make(binding.cloudSourcesRoot, "未发现有效子目录音频，保持原有列表", Snackbar.LENGTH_LONG).show()
+                        com.storybox.launcher.ui.StoryNotice.show(
+                            binding.cloudSourcesRoot,
+                            "未发现有效子目录音频，保持原有列表",
+                            Snackbar.LENGTH_LONG
+                        )
                     } else {
                         cloudStore.saveMountedAlbum(album.copy(subAlbums = books))
                         renderLists()
-                        Snackbar.make(
+                        com.storybox.launcher.ui.StoryNotice.show(
                             binding.cloudSourcesRoot,
-                            "已同步合集「${album.name}」（${books.size} 部 · ${books.sumOf { it.tracks.size }} 集）",
-                            Snackbar.LENGTH_SHORT
-                        ).show()
+                            "已同步合集「${album.name}」（${books.size} 部 · ${books.sumOf { it.tracks.size }} 集）"
+                        )
                     }
                 } else {
                     val tracks = withContext(Dispatchers.IO) {
@@ -223,19 +233,27 @@ class CloudSourcesActivity : AppCompatActivity() {
                         CloudManager.extractAudioTracks(items)
                     }
                     if (tracks.isEmpty()) {
-                        Snackbar.make(binding.cloudSourcesRoot, "目录中未发现音频文件，保持原有列表", Snackbar.LENGTH_LONG).show()
+                        com.storybox.launcher.ui.StoryNotice.show(
+                            binding.cloudSourcesRoot,
+                            "目录中未发现音频文件，保持原有列表",
+                            Snackbar.LENGTH_LONG
+                        )
                     } else {
                         cloudStore.saveMountedAlbum(album.copy(tracks = tracks))
                         renderLists()
-                        Snackbar.make(
+                        com.storybox.launcher.ui.StoryNotice.show(
                             binding.cloudSourcesRoot,
-                            "已同步「${album.name}」，共 ${tracks.size} 集",
-                            Snackbar.LENGTH_SHORT
-                        ).show()
+                            "已同步「${album.name}」，共 ${tracks.size} 集"
+                        )
                     }
                 }
             } catch (e: Exception) {
-                Snackbar.make(binding.cloudSourcesRoot, "同步失败：${e.message}", Snackbar.LENGTH_LONG).show()
+                com.storybox.launcher.ui.StoryNotice.show(
+                    binding.cloudSourcesRoot,
+                    "同步失败：${e.message}",
+                    Snackbar.LENGTH_LONG,
+                    tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+                )
             }
         }
     }
@@ -270,7 +288,11 @@ class CloudSourcesActivity : AppCompatActivity() {
             .setPositiveButton("保存并浏览") { _, _ ->
                 val url = etUrl.text.toString().trim()
                 if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                    Snackbar.make(binding.cloudSourcesRoot, "请输入 http:// 或 https:// 开头的有效地址", Snackbar.LENGTH_SHORT).show()
+                    com.storybox.launcher.ui.StoryNotice.show(
+                        binding.cloudSourcesRoot,
+                        "请输入 http:// 或 https:// 开头的有效地址",
+                        tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+                    )
                     return@setPositiveButton
                 }
                 val cfg = CloudSourceConfig(
@@ -313,7 +335,11 @@ class CloudSourcesActivity : AppCompatActivity() {
             .setPositiveButton("保存凭据") { _, _ ->
                 val cid = etId.text.toString().trim()
                 if (cid.isEmpty()) {
-                    Snackbar.make(binding.cloudSourcesRoot, "请输入 $idLabel", Snackbar.LENGTH_SHORT).show()
+                    com.storybox.launcher.ui.StoryNotice.show(
+                        binding.cloudSourcesRoot,
+                        "请输入 $idLabel",
+                        tone = com.storybox.launcher.ui.StoryNotice.Tone.ERROR
+                    )
                     return@setPositiveButton
                 }
                 cloudStore.saveSource(
@@ -325,7 +351,7 @@ class CloudSourcesActivity : AppCompatActivity() {
                         clientSecret = etSecret.text.toString().trim()
                     )
                 )
-                Snackbar.make(binding.cloudSourcesRoot, "${type.displayName} 凭据已保存", Snackbar.LENGTH_SHORT).show()
+                com.storybox.launcher.ui.StoryNotice.show(binding.cloudSourcesRoot, "${type.displayName} 凭据已保存")
                 renderLists()
             }
             .setNegativeButton("取消", null)

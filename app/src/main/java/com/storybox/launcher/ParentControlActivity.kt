@@ -69,13 +69,13 @@ class ParentControlActivity : AppCompatActivity() {
         binding.btnBonus15.applyTactilePress()
         binding.btnBonus15.setOnClickListener {
             prefs.todayBonusMinutes += 15
-            Snackbar.make(binding.parentRoot, "已临时加时 15 分钟", Snackbar.LENGTH_SHORT).show()
+            com.storybox.launcher.ui.StoryNotice.show(binding.parentRoot, "已临时加时 15 分钟")
             refreshUi()
         }
         binding.btnBonus30.applyTactilePress()
         binding.btnBonus30.setOnClickListener {
             prefs.todayBonusMinutes += 30
-            Snackbar.make(binding.parentRoot, "已临时加时 30 分钟", Snackbar.LENGTH_SHORT).show()
+            com.storybox.launcher.ui.StoryNotice.show(binding.parentRoot, "已临时加时 30 分钟")
             refreshUi()
         }
         binding.btnResetToday.applyTactilePress()
@@ -84,13 +84,16 @@ class ParentControlActivity : AppCompatActivity() {
             val prevBonus = prefs.todayBonusMinutes
             prefs.resetTodayUsage()
             refreshUi()
-            Snackbar.make(binding.parentRoot, "今日已听时长已清零", Snackbar.LENGTH_LONG)
-                .setAction(R.string.action_undo) {
-                    prefs.todayUsedSeconds = prevUsed
-                    prefs.todayBonusMinutes = prevBonus
-                    refreshUi()
-                }
-                .show()
+            com.storybox.launcher.ui.StoryNotice.show(
+                anchorContainer = binding.parentRoot,
+                message = "今日已听时长已清零",
+                duration = Snackbar.LENGTH_LONG,
+                actionRes = R.string.action_undo
+            ) {
+                prefs.todayUsedSeconds = prevUsed
+                prefs.todayBonusMinutes = prevBonus
+                refreshUi()
+            }
         }
 
         // 2. 夜间禁听时段
@@ -126,7 +129,11 @@ class ParentControlActivity : AppCompatActivity() {
         binding.btnExitHome.setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-                Snackbar.make(binding.parentRoot, R.string.parent_exit_home_hint, Snackbar.LENGTH_LONG).show()
+                com.storybox.launcher.ui.StoryNotice.show(
+                    binding.parentRoot,
+                    R.string.parent_exit_home_hint,
+                    Snackbar.LENGTH_LONG
+                )
             } catch (_: Exception) {
                 startActivity(Intent(Settings.ACTION_SETTINGS))
             }
@@ -340,7 +347,7 @@ class ParentControlActivity : AppCompatActivity() {
                 prefs.bedtimeEndMinute = em
                 prefs.bedtimeEnabled = true
                 refreshUi()
-                Snackbar.make(binding.parentRoot, "夜间禁听时段已更新", Snackbar.LENGTH_SHORT).show()
+                com.storybox.launcher.ui.StoryNotice.show(binding.parentRoot, "夜间禁听时段已更新")
             }, prefs.bedtimeEndHour, prefs.bedtimeEndMinute, true).apply {
                 setTitle("选择结束时间")
                 show()
@@ -352,26 +359,9 @@ class ParentControlActivity : AppCompatActivity() {
     }
 
     private fun showChangePinDialog() {
-        val padH = dp(24)
-        val padV = dp(16)
-        val input = EditText(this).apply {
-            hint = "请输入新密码（4-8 位数字）"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            setPadding(padH, padV, padH, padV)
+        com.storybox.launcher.ui.StoryDialogs.showChangePinSheet(this) { newPin ->
+            prefs.parentPin = newPin
+            com.storybox.launcher.ui.StoryNotice.show(binding.parentRoot, "家长密码已更新")
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle("修改家长密码")
-            .setView(input)
-            .setPositiveButton("保存") { _, _ ->
-                val newPin = input.text.toString().trim()
-                if (newPin.length in 4..8) {
-                    prefs.parentPin = newPin
-                    Snackbar.make(binding.parentRoot, "家长密码已更新", Snackbar.LENGTH_SHORT).show()
-                } else {
-                    Snackbar.make(binding.parentRoot, "请输入 4-8 位数字", Snackbar.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton("取消", null)
-            .show()
     }
 }

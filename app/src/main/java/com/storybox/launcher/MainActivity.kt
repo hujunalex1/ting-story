@@ -37,6 +37,8 @@ import com.storybox.launcher.model.StoryTrack
 import com.storybox.launcher.service.StoryPlaybackService
 import com.storybox.launcher.ui.ClothBookBinder
 import com.storybox.launcher.ui.MotionKit
+import com.storybox.launcher.ui.StoryDialogs
+import com.storybox.launcher.ui.StoryNotice
 import com.storybox.launcher.ui.UiHelpers
 import com.storybox.launcher.ui.UiHelpers.applyTactilePress
 import com.storybox.launcher.ui.UiHelpers.dp
@@ -170,7 +172,11 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         }
         binding.btnRestParentUnlock.applyTactilePress()
         binding.btnRestParentUnlock.setOnClickListener {
-            Snackbar.make(binding.restOverlay, R.string.parent_lock_tip, Snackbar.LENGTH_SHORT).show()
+            StoryNotice.show(
+                anchorContainer = binding.restOverlay,
+                messageRes = R.string.parent_lock_tip,
+                anchorView = binding.btnRestParentUnlock
+            )
         }
         binding.btnRestParentUnlock.setOnLongClickListener {
             showParentPinDialog()
@@ -494,14 +500,18 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         renderFavoritesTab()
 
         val cleanName = StoryRepository.cleanAlbumDisplayName(album.name)
-        Snackbar.make(binding.homeRoot, "已取消收藏《$cleanName》", Snackbar.LENGTH_LONG)
-            .setAnchorView(binding.bottomNavBar)
-            .setAction(R.string.action_undo) {
-                prefs.setFavoriteAlbum(album.dirPath, true)
-                StoryRepository.rebuildFavoritesFromCache(prefs)
-                renderFavoritesTab()
-            }
-            .show()
+        StoryNotice.show(
+            anchorContainer = binding.homeRoot,
+            message = "已取消收藏《$cleanName》",
+            duration = Snackbar.LENGTH_LONG,
+            tone = StoryNotice.Tone.FAVORITE,
+            anchorView = binding.bottomNavBar,
+            actionRes = R.string.action_undo
+        ) {
+            prefs.setFavoriteAlbum(album.dirPath, true)
+            StoryRepository.rebuildFavoritesFromCache(prefs)
+            renderFavoritesTab()
+        }
     }
 
     private fun playFavoritesAt(index: Int) {
@@ -518,14 +528,18 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         StoryRepository.rebuildFavoritesFromCache(prefs)
         renderFavoritesTab()
 
-        Snackbar.make(binding.homeRoot, "已从「宝贝最爱」移除", Snackbar.LENGTH_LONG)
-            .setAnchorView(binding.bottomNavBar)
-            .setAction(R.string.action_undo) {
-                prefs.setFavoriteTrack(track.filePath, true)
-                StoryRepository.rebuildFavoritesFromCache(prefs)
-                renderFavoritesTab()
-            }
-            .show()
+        StoryNotice.show(
+            anchorContainer = binding.homeRoot,
+            message = "已从「宝贝最爱」移除",
+            duration = Snackbar.LENGTH_LONG,
+            tone = StoryNotice.Tone.FAVORITE,
+            anchorView = binding.bottomNavBar,
+            actionRes = R.string.action_undo
+        ) {
+            prefs.setFavoriteTrack(track.filePath, true)
+            StoryRepository.rebuildFavoritesFromCache(prefs)
+            renderFavoritesTab()
+        }
     }
 
     private fun refreshUi() {
@@ -625,28 +639,10 @@ class MainActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     }
 
     private fun showParentPinDialog() {
-        val padH = dp(24)
-        val padV = dp(16)
-        val input = EditText(this).apply {
-            hint = "请输入家长密码"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            setPadding(padH, padV, padH, padV)
+        StoryDialogs.showParentPinSheet(this, prefs.parentPin) {
+            startActivity(Intent(this, ParentControlActivity::class.java))
+            MotionKit.applyForwardTransition(this)
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle("家长验证")
-            .setView(input)
-            .setPositiveButton("进入") { _, _ ->
-                if (input.text.toString() == prefs.parentPin) {
-                    startActivity(Intent(this, ParentControlActivity::class.java))
-                    MotionKit.applyForwardTransition(this)
-                } else {
-                    Snackbar.make(binding.homeRoot, "密码不正确", Snackbar.LENGTH_SHORT)
-                        .setAnchorView(binding.bottomNavBar)
-                        .show()
-                }
-            }
-            .setNegativeButton("取消", null)
-            .show()
     }
 
     override fun onStateChanged() {

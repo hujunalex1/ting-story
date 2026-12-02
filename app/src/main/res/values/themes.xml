@@ -19,6 +19,44 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.CloudEar.Dialog</item>
+    </style>
+
+    <!-- 全站统一暖棉纸圆角弹窗主题（覆盖所有 MaterialAlertDialogBuilder） -->
+    <style name="ThemeOverlay.CloudEar.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/Widget.CloudEar.AlertDialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.CloudEar.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.CloudEar.DialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.CloudEar.DialogButton.Positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.CloudEar.DialogButton.Negative</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.CloudEar.DialogButton.Negative</item>
+    </style>
+
+    <style name="Widget.CloudEar.AlertDialog" parent="MaterialAlertDialog.Material3">
+        <item name="background">@drawable/bg_dialog_surface</item>
+        <item name="backgroundInsetStart">22dp</item>
+        <item name="backgroundInsetEnd">22dp</item>
+    </style>
+
+    <style name="TextAppearance.CloudEar.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.CloudEar.DialogBody" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/ink_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingMultiplier">1.4</item>
+    </style>
+
+    <style name="Widget.CloudEar.DialogButton.Positive" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/cloth_indigo_ink</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.CloudEar.DialogButton.Negative" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/ink_secondary</item>
     </style>
 
     <!-- Material 3 Unified Type Scale (6 roles, eliminating 14 ad-hoc sizes) -->
