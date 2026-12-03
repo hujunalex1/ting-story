@@ -460,4 +460,44 @@ object ClothBookStyle {
             null
         }
     }
+
+    /**
+     * 按与书架/播放器完全一致的 4 级优先级加载专辑封面 Bitmap，用于锁屏媒体卡片与下拉通知栏：
+     * 用户手选相册图 > 用户手选内置拼贴图 > 本地 cover.jpg > 防碰撞自动分配拼贴图。
+     */
+    fun loadCoverBitmap(
+        context: Context,
+        albumPath: String?,
+        rawAlbumName: String,
+        coverFilePath: String? = null,
+        isFavorites: Boolean = false,
+        isCollection: Boolean = false,
+        maxDimPx: Int = 512
+    ): Bitmap? {
+        val effectiveFile = resolveEffectiveCoverFile(albumPath, coverFilePath)
+        loadLocalCover(effectiveFile, maxDimPx)?.let { return it }
+
+        val palette = forAlbumName(rawAlbumName, isFavorites, isCollection, albumPath)
+        val resId = palette.coverSceneRes
+        val cacheKey = "res:$resId@$maxDimPx"
+        bitmapCache.get(cacheKey)?.takeIf { !it.isRecycled }?.let { return it }
+
+        return try {
+            val res = context.resources
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeResource(res, resId, bounds)
+            var sample = 1
+            if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                while (bounds.outWidth / sample > maxDimPx * 2 || bounds.outHeight / sample > maxDimPx * 2) {
+                    sample *= 2
+                }
+            }
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+            BitmapFactory.decodeResource(res, resId, decodeOpts)?.also { bmp ->
+                bitmapCache.put(cacheKey, bmp)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 }

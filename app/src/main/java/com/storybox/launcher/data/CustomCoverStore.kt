@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import com.storybox.launcher.service.StoryPlaybackService
 import com.storybox.launcher.ui.ClothBookStyle
 import java.io.File
 import java.io.FileOutputStream
@@ -48,6 +49,7 @@ object CustomCoverStore {
             ClothBookStyle.evictLocalCover(savedPath)
             prefs.setCustomCoverFile(albumPath, savedPath)
             ClothBookStyle.syncCustomCovers(prefs)
+            StoryPlaybackService.notifyCoverUpdated()
             savedPath
         } catch (_: Exception) {
             square.recycle()
@@ -59,12 +61,14 @@ object CustomCoverStore {
         deletePrivateFileIfAny(prefs, albumPath)
         prefs.setCustomCoverPreset(albumPath, presetIndex)
         ClothBookStyle.syncCustomCovers(prefs)
+        StoryPlaybackService.notifyCoverUpdated()
     }
 
     fun resetToAuto(prefs: StoryPrefs, albumPath: String) {
         deletePrivateFileIfAny(prefs, albumPath)
         prefs.clearCustomCover(albumPath)
         ClothBookStyle.syncCustomCovers(prefs)
+        StoryPlaybackService.notifyCoverUpdated()
     }
 
     private fun deletePrivateFileIfAny(prefs: StoryPrefs, albumPath: String) {

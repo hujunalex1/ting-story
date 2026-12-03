@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Binder
@@ -42,9 +43,11 @@ import com.storybox.launcher.StoryBoxApp
 import com.storybox.launcher.cloud.CloudManager
 import com.storybox.launcher.cloud.PlayableStream
 import com.storybox.launcher.data.StoryPrefs
+import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.model.SleepTimerMode
 import com.storybox.launcher.model.SourceType
 import com.storybox.launcher.model.StoryTrack
+import com.storybox.launcher.ui.ClothBookStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -67,6 +70,15 @@ class StoryPlaybackService : Service() {
         const val ACTION_NEXT = "com.storybox.launcher.ACTION_NEXT"
         const val ACTION_PREV = "com.storybox.launcher.ACTION_PREV"
         const val ACTION_STOP = "com.storybox.launcher.ACTION_STOP"
+
+        @Volatile
+        private var activeInstance: StoryPlaybackService? = null
+
+        fun notifyCoverUpdated() {
+            activeInstance?.let { svc ->
+                svc.handler.post { svc.refreshMediaCover(forceReload = true) }
+            }
+        }
     }
 
     interface Listener {
@@ -125,6 +137,10 @@ class StoryPlaybackService : Service() {
     private var preloadedTrackId: String? = null
     private val resolvedStreamCache = ConcurrentHashMap<String, Pair<Long, PlayableStream>>()
 
+    private var coverLoadJob: Job? = null
+    private var currentCoverKey: String? = null
+    private var currentCoverBitmap: Bitmap? = null
+
     private val STREAM_CACHE_TTL_MS = 5 * 60 * 1000L
     private val PRELOAD_BYTES = 4L * 1024L * 1024L // 预缓存下一集前 4MB（多数儿童故事可直接整集秒开）
 
@@ -178,6 +194,7 @@ class StoryPlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        activeInstance = this
         prefs = StoryBoxApp.instance.prefs
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         createNotificationChannel()
@@ -373,6 +390,7 @@ class StoryPlaybackService : Service() {
         prefs.lastPlayedAlbumName = track.albumName
         prefs.lastPlayedTrackTitle = track.title
         prefs.saveAlbumLastTrack(track.albumPath, track.filePath)
+        refreshMediaCover(forceReload = false)
 
         resolveJob?.cancel()
         cancelPreload()
@@ -641,6 +659,44 @@ class StoryPlaybackService : Service() {
         }
     }
 
+    fun refreshMediaCover(forceReload: Boolean = false) {
+        val track = currentTrack ?: return
+        val cachedAlbum = StoryRepository.findCachedAlbum(track.albumPath)
+        val isFavorites = track.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
+        val effectiveFile = ClothBookStyle.resolveEffectiveCoverFile(track.albumPath, cachedAlbum?.coverFilePath)
+        val presetIdx = ClothBookStyle.resolveCurrentPresetIndex(track.albumPath, cachedAlbum?.name ?: track.albumName)
+        val coverKey = "${track.albumPath}|$effectiveFile|$presetIdx"
+
+        if (!forceReload && coverKey == currentCoverKey && currentCoverBitmap?.isRecycled == false) {
+            return
+        }
+
+        coverLoadJob?.cancel()
+        val targetAlbumPath = track.albumPath
+        val rawName = cachedAlbum?.name ?: track.albumName
+        val localCoverPath = cachedAlbum?.coverFilePath
+        val isCollection = cachedAlbum?.isCollection == true
+
+        coverLoadJob = serviceScope.launch {
+            val bmp = withContext(Dispatchers.IO) {
+                ClothBookStyle.loadCoverBitmap(
+                    context = applicationContext,
+                    albumPath = targetAlbumPath,
+                    rawAlbumName = rawName,
+                    coverFilePath = localCoverPath,
+                    isFavorites = isFavorites,
+                    isCollection = isCollection,
+                    maxDimPx = 512
+                )
+            }
+            if (currentTrack?.albumPath != targetAlbumPath) return@launch
+            currentCoverKey = coverKey
+            currentCoverBitmap = bmp
+            updateMediaSession()
+            updateNotification()
+        }
+    }
+
     private fun updateMediaSession() {
         val state = when {
             isBuffering -> PlaybackStateCompat.STATE_BUFFERING
@@ -661,12 +717,17 @@ class StoryPlaybackService : Service() {
         mediaSession.setPlaybackState(pbState)
 
         currentTrack?.let { t ->
-            val meta = MediaMetadataCompat.Builder()
+            val cleanAlbum = StoryRepository.cleanAlbumDisplayName(t.albumName)
+            val metaBuilder = MediaMetadataCompat.Builder()
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, t.title)
-                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, t.albumName)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, cleanAlbum)
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, cleanAlbum)
                 .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs)
-                .build()
-            mediaSession.setMetadata(meta)
+            currentCoverBitmap?.takeIf { !it.isRecycled }?.let { bmp ->
+                metaBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bmp)
+                metaBuilder.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, bmp)
+            }
+            mediaSession.setMetadata(metaBuilder.build())
         }
     }
 
@@ -708,13 +769,14 @@ class StoryPlaybackService : Service() {
         )
 
         val track = currentTrack
+        val cleanAlbum = track?.albumName?.let { StoryRepository.cleanAlbumDisplayName(it) } ?: "准备播放"
         val playIcon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
         val playLabel = if (isPlaying) "暂停" else "播放"
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_story_notif)
             .setContentTitle(track?.title ?: "听听故事")
-            .setContentText(track?.albumName ?: "准备播放")
+            .setContentText(cleanAlbum)
             .setContentIntent(openIntent)
             .setOngoing(isPlaying)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -726,7 +788,10 @@ class StoryPlaybackService : Service() {
                     .setMediaSession(mediaSession.sessionToken)
                     .setShowActionsInCompactView(0, 1, 2)
             )
-            .build()
+        currentCoverBitmap?.takeIf { !it.isRecycled }?.let { bmp ->
+            builder.setLargeIcon(bmp)
+        }
+        return builder.build()
     }
 
     private fun updateNotification() {
@@ -735,7 +800,9 @@ class StoryPlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) activeInstance = null
         handler.removeCallbacks(tickRunnable)
+        coverLoadJob?.cancel()
         cancelPreload()
         serviceScope.cancel()
         currentTrack?.let { prefs.saveTrackPosition(it.filePath, positionMs, durationMs) }
