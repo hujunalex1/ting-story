@@ -7,9 +7,12 @@ import android.content.ServiceConnection
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.IBinder
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -52,6 +55,16 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     private var bound = false
     private var hasPlayedEntrance = false
     private var pendingCoverAlbumPath: String? = null
+    private var isDescendingOrder = false
+    private var isSearchExpanded = false
+    private var searchQuery = ""
+    private var allTracks: List<StoryTrack> = emptyList()
+    private var isFavoritesAlbum = false
+
+    private data class TrackRowItem(
+        val track: StoryTrack,
+        val originalIndex: Int
+    )
 
     private val pickCoverLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val targetPath = pendingCoverAlbumPath
@@ -105,10 +118,36 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         binding.btnBack.setOnClickListener { finish() }
         binding.rvTracks.layoutManager = LinearLayoutManager(this)
 
-        trackAdapter = TrackAdapter { idx ->
-            album?.let { playIndex(it, idx, resume = true) }
+        trackAdapter = TrackAdapter { originalIdx ->
+            album?.let { playIndex(it, originalIdx, resume = true) }
         }
         binding.rvTracks.adapter = trackAdapter
+
+        binding.btnLocateCurrent.applyTactilePress(pressedScale = 0.96f)
+        binding.btnLocateCurrent.setOnClickListener { locateCurrentOrLastEpisode() }
+
+        binding.btnToggleSort.applyTactilePress(pressedScale = 0.96f)
+        binding.btnToggleSort.setOnClickListener {
+            isDescendingOrder = !isDescendingOrder
+            updateDirectoryControls()
+            rebuildTrackList()
+        }
+
+        binding.btnToggleSearch.applyTactilePress(pressedScale = 0.96f)
+        binding.btnToggleSearch.setOnClickListener { toggleSearchBar() }
+
+        binding.btnClearSearch.setOnClickListener {
+            binding.etTrackSearch.setText("")
+        }
+        binding.etTrackSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                binding.btnClearSearch.visibility = if (searchQuery.isNotEmpty()) View.VISIBLE else View.GONE
+                rebuildTrackList()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
         binding.btnPlayResumeAlbum.applyTactilePress()
         binding.heroBookRoot.applyTactilePress(pressedScale = 0.96f)
@@ -241,7 +280,6 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         binding.tvAlbumSourcePill.text = if (isFavorites) "收藏夹" else "${a.sourceType.displayName} · 边播边缓存"
         val doneCount = a.tracks.count { prefs.isTrackCompleted(it.filePath) }
         binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, a.tracks.size, doneCount)
-        binding.tvEpisodeCountHeader.text = "共 ${a.tracks.size} 集"
 
         val lastPath = prefs.getAlbumLastTrack(a.dirPath)
         val resumeIdx = a.tracks.indexOfFirst { it.filePath == lastPath }.coerceAtLeast(0)
@@ -259,11 +297,124 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             renderFavoriteBookButton(prefs.isFavoriteAlbum(a.dirPath))
         }
 
-        trackAdapter.setTracks(a.tracks, isFavorites)
+        allTracks = a.tracks
+        isFavoritesAlbum = isFavorites
+        updateDirectoryControls()
+        rebuildTrackList()
         syncPlaybackUi()
         if (!hasPlayedEntrance) {
             hasPlayedEntrance = true
             MotionKit.enterHeroOnce(binding.heroBookRoot, binding.rvTracks)
+        }
+    }
+
+    private fun resolveTargetTrackPath(): String? {
+        val currentAlbum = album ?: return null
+        val playingPath = playbackService?.currentTrack?.filePath
+        if (playingPath != null && currentAlbum.tracks.any { it.filePath == playingPath }) {
+            return playingPath
+        }
+        val saved = prefs.getAlbumLastTrack(currentAlbum.dirPath)
+        if (saved != null && currentAlbum.tracks.any { it.filePath == saved }) {
+            return saved
+        }
+        return null
+    }
+
+    private fun updateDirectoryControls() {
+        val total = allTracks.size
+        val targetPath = resolveTargetTrackPath()
+        val targetOriginalIdx = if (targetPath != null) {
+            allTracks.indexOfFirst { it.filePath == targetPath }
+        } else {
+            -1
+        }
+
+        binding.btnLocateCurrent.visibility = if (total >= 6 && targetOriginalIdx >= 0) View.VISIBLE else View.GONE
+        if (targetOriginalIdx >= 0) {
+            binding.btnLocateCurrent.text = "定位第${targetOriginalIdx + 1}集"
+        }
+
+        binding.btnToggleSort.visibility = if (total >= 4) View.VISIBLE else View.GONE
+        binding.btnToggleSort.text = if (isDescendingOrder) "倒序 ↑" else "正序 ↓"
+        binding.btnToggleSort.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (isDescendingOrder) R.color.accent_primary else R.color.ink_secondary
+            )
+        )
+
+        binding.btnToggleSearch.visibility = if (total >= 8) View.VISIBLE else View.GONE
+        binding.btnToggleSearch.text = if (isSearchExpanded) "收起" else "搜集"
+        binding.btnToggleSearch.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (isSearchExpanded || searchQuery.isNotEmpty()) R.color.accent_primary else R.color.ink_secondary
+            )
+        )
+    }
+
+    private fun toggleSearchBar() {
+        isSearchExpanded = !isSearchExpanded
+        if (isSearchExpanded) {
+            binding.searchBarContainer.visibility = View.VISIBLE
+            binding.etTrackSearch.requestFocus()
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(binding.etTrackSearch, InputMethodManager.SHOW_IMPLICIT)
+        } else {
+            binding.etTrackSearch.setText("")
+            binding.searchBarContainer.visibility = View.GONE
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(binding.etTrackSearch.windowToken, 0)
+        }
+        updateDirectoryControls()
+    }
+
+    private fun locateCurrentOrLastEpisode() {
+        val targetPath = resolveTargetTrackPath() ?: return
+        if (searchQuery.isNotEmpty()) {
+            binding.etTrackSearch.setText("")
+        }
+        val pos = trackAdapter.findAdapterPositionByPath(targetPath)
+        if (pos < 0) return
+        val lm = binding.rvTracks.layoutManager as? LinearLayoutManager ?: return
+        lm.scrollToPositionWithOffset(pos, dp(24))
+        val anchor = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+        val origIdx = allTracks.indexOfFirst { it.filePath == targetPath }
+        if (origIdx >= 0) {
+            StoryNotice.show(binding.albumRoot, "已定位到第 ${origIdx + 1} 集", anchorView = anchor)
+        }
+    }
+
+    private fun rebuildTrackList() {
+        val indexed = allTracks.mapIndexed { idx, t -> TrackRowItem(t, idx) }
+        val ordered = if (isDescendingOrder) indexed.asReversed() else indexed
+        val q = searchQuery.lowercase()
+        val filtered = if (q.isEmpty()) {
+            ordered
+        } else {
+            val numericQuery = q.toIntOrNull()
+            ordered.filter { row ->
+                val epNum = row.originalIndex + 1
+                (numericQuery != null && epNum == numericQuery) ||
+                    epNum.toString().contains(q) ||
+                    row.track.title.lowercase().contains(q) ||
+                    (isFavoritesAlbum && row.track.albumName.lowercase().contains(q))
+            }
+        }
+
+        binding.tvEpisodeCountHeader.text = if (q.isEmpty()) {
+            "剧集 · 共 ${allTracks.size} 集"
+        } else {
+            "找到 ${filtered.size} / ${allTracks.size} 集"
+        }
+
+        trackAdapter.setRows(filtered, totalCount = allTracks.size, isFavorites = isFavoritesAlbum)
+        if (filtered.isEmpty() && q.isNotEmpty()) {
+            binding.tvSearchEmpty.visibility = View.VISIBLE
+            binding.tvSearchEmpty.text = "未找到包含「$searchQuery」的剧集"
+        } else {
+            binding.tvSearchEmpty.visibility = View.GONE
         }
     }
 
@@ -292,9 +443,11 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             val updatedTracks = currentAlbum.tracks.filterNot { it.filePath == track.filePath }
                 .mapIndexed { idx, t -> t.copy(index = idx) }
             album = currentAlbum.copy(tracks = updatedTracks)
+            allTracks = updatedTracks
             val doneCount = updatedTracks.count { prefs.isTrackCompleted(it.filePath) }
             binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, updatedTracks.size, doneCount)
-            trackAdapter.setTracks(updatedTracks, isFavorites = true)
+            updateDirectoryControls()
+            rebuildTrackList()
 
             com.storybox.launcher.ui.StoryNotice.show(
                 anchorContainer = binding.albumRoot,
@@ -309,9 +462,11 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                     .distinctBy { it.filePath }
                     .mapIndexed { idx, t -> t.copy(index = idx) }
                 album = album?.copy(tracks = restored)
+                allTracks = restored
                 val restoredDone = restored.count { prefs.isTrackCompleted(it.filePath) }
                 binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, restored.size, restoredDone)
-                trackAdapter.setTracks(restored, isFavorites = true)
+                updateDirectoryControls()
+                rebuildTrackList()
             }
         } else {
             trackAdapter.notifyItemChanged(position)
@@ -336,6 +491,7 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         val activeTrack = svc?.currentTrack
         val playing = svc?.isPlaying == true
         trackAdapter.updatePlaybackState(activeTrack?.filePath, playing, svc?.positionMs ?: 0L, svc?.durationMs ?: 0L)
+        updateDirectoryControls()
 
         if (activeTrack != null) {
             MotionKit.setMiniBarVisible(binding.miniPlayerBar, binding.miniPlayerScrim, true)
@@ -377,18 +533,23 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         private val onClick: (Int) -> Unit
     ) : RecyclerView.Adapter<TrackAdapter.VH>() {
 
-        private var items: List<StoryTrack> = emptyList()
+        private var items: List<TrackRowItem> = emptyList()
+        private var totalTrackCount: Int = 0
         private var isFavoritesList: Boolean = false
         private var currentPath: String? = null
         private var isPlaying: Boolean = false
         private var activePosMs: Long = 0L
         private var activeDurMs: Long = 0L
 
-        fun setTracks(tracks: List<StoryTrack>, isFavorites: Boolean = false) {
-            items = tracks
+        fun setRows(rows: List<TrackRowItem>, totalCount: Int, isFavorites: Boolean = false) {
+            items = rows
+            totalTrackCount = totalCount
             isFavoritesList = isFavorites
             notifyDataSetChanged()
         }
+
+        fun findAdapterPositionByPath(path: String): Int =
+            items.indexOfFirst { it.track.filePath == path }
 
         fun updatePlaybackState(path: String?, playing: Boolean, posMs: Long, durMs: Long) {
             val prevPath = currentPath
@@ -401,15 +562,15 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
 
             if (prevPath != path) {
                 if (prevPath != null) {
-                    val oldIdx = items.indexOfFirst { it.filePath == prevPath }
+                    val oldIdx = items.indexOfFirst { it.track.filePath == prevPath }
                     if (oldIdx >= 0) notifyItemChanged(oldIdx)
                 }
                 if (path != null) {
-                    val newIdx = items.indexOfFirst { it.filePath == path }
+                    val newIdx = items.indexOfFirst { it.track.filePath == path }
                     if (newIdx >= 0) notifyItemChanged(newIdx)
                 }
             } else if (path != null && (prevPlaying != playing || prevSec != posMs / 1000L)) {
-                val curIdx = items.indexOfFirst { it.filePath == path }
+                val curIdx = items.indexOfFirst { it.track.filePath == path }
                 if (curIdx >= 0) notifyItemChanged(curIdx)
             }
         }
@@ -424,7 +585,9 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         override fun getItemCount(): Int = items.size
 
         override fun onBindViewHolder(holder: VH, position: Int) {
-            val track = items[position]
+            val row = items[position]
+            val track = row.track
+            val episodeNumber = row.originalIndex + 1
             val ctx = holder.itemView.context
             val isCurrent = track.filePath == currentPath
             val isDone = prefs.isTrackCompleted(track.filePath)
@@ -480,7 +643,11 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                 holder.b.trackRowRoot.background = null
                 holder.b.ivTrackLeadingIcon.visibility = View.GONE
                 holder.b.tvTrackNumber.visibility = View.VISIBLE
-                holder.b.tvTrackNumber.text = String.format("%02d", position + 1)
+                holder.b.tvTrackNumber.text = if (totalTrackCount >= 100) {
+                    String.format("%03d", episodeNumber)
+                } else {
+                    String.format("%02d", episodeNumber)
+                }
                 holder.b.vTrackPlayingDot.visibility = View.GONE
 
                 if (isDone) {
@@ -511,7 +678,7 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                 }
             }
 
-            holder.itemView.setOnClickListener { onClick(position) }
+            holder.itemView.setOnClickListener { onClick(row.originalIndex) }
         }
     }
 }

@@ -29,6 +29,7 @@ class QuarkLoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityQuarkLoginBinding
     private val cloudStore by lazy { StoryBoxApp.instance.cloudStore }
+    private var updateSourceId: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,6 +38,12 @@ class QuarkLoginActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         setupEdgeToEdge(binding.quarkLoginRoot)
+        updateSourceId = intent.getStringExtra("update_source_id")
+        updateSourceId?.let { id ->
+            cloudStore.getSourceById(id)?.let { existing ->
+                binding.tvQuarkHint.text = "正在更新「${existing.name}」登录态，原有挂载专辑与进度均保留"
+            }
+        }
 
         binding.btnQuarkBack.applyTactilePress()
         binding.btnQuarkBack.setOnClickListener { finish() }
@@ -150,21 +157,31 @@ class QuarkLoginActivity : AppCompatActivity() {
         binding.tvQuarkHint.text = "正在验证夸克网盘连接…"
         lifecycleScope.launch {
             try {
+                var latestCookie = cookie
                 withContext(Dispatchers.IO) {
-                    QuarkClient.listFolder(cookie, "0")
+                    QuarkClient.listFolder(cookie, "0") { refreshed ->
+                        if (refreshed.isNotBlank()) latestCookie = refreshed
+                    }
                 }
-                val cfg = CloudSourceConfig(
-                    id = UUID.randomUUID().toString(),
-                    type = SourceType.QUARK,
-                    name = "我的夸克网盘",
-                    cookie = cookie
-                )
-                cloudStore.saveSource(cfg)
-                startActivity(
-                    Intent(this@QuarkLoginActivity, CloudBrowserActivity::class.java)
-                        .putExtra("source_id", cfg.id)
-                )
-                finish()
+                val existing = updateSourceId?.let { cloudStore.getSourceById(it) }
+                if (existing != null) {
+                    cloudStore.saveSource(existing.copy(cookie = latestCookie))
+                    setResult(RESULT_OK, Intent().putExtra("updated_source_name", existing.name))
+                    finish()
+                } else {
+                    val cfg = CloudSourceConfig(
+                        id = UUID.randomUUID().toString(),
+                        type = SourceType.QUARK,
+                        name = "我的夸克网盘",
+                        cookie = latestCookie
+                    )
+                    cloudStore.saveSource(cfg)
+                    startActivity(
+                        Intent(this@QuarkLoginActivity, CloudBrowserActivity::class.java)
+                            .putExtra("source_id", cfg.id)
+                    )
+                    finish()
+                }
             } catch (e: Exception) {
                 binding.tvQuarkHint.text = "验证失败：${e.message}"
                 com.storybox.launcher.ui.StoryNotice.show(

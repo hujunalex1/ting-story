@@ -28,9 +28,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -38,6 +40,7 @@ import com.storybox.launcher.PlayerActivity
 import com.storybox.launcher.R
 import com.storybox.launcher.StoryBoxApp
 import com.storybox.launcher.cloud.CloudManager
+import com.storybox.launcher.cloud.PlayableStream
 import com.storybox.launcher.data.StoryPrefs
 import com.storybox.launcher.model.SleepTimerMode
 import com.storybox.launcher.model.SourceType
@@ -51,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 @OptIn(UnstableApi::class)
@@ -115,6 +119,14 @@ class StoryPlaybackService : Service() {
     private var pendingResumePosMs: Long = 0L
     private var resolveJob: Job? = null
     private var retriedAuthTrackId: String? = null
+    private var preloadJob: Job? = null
+    @Volatile
+    private var activeCacheWriter: CacheWriter? = null
+    private var preloadedTrackId: String? = null
+    private val resolvedStreamCache = ConcurrentHashMap<String, Pair<Long, PlayableStream>>()
+
+    private val STREAM_CACHE_TTL_MS = 5 * 60 * 1000L
+    private val PRELOAD_BYTES = 4L * 1024L * 1024L // 预缓存下一集前 4MB（多数儿童故事可直接整集秒开）
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -139,6 +151,8 @@ class StoryPlaybackService : Service() {
                 if (tickCounter % 3 == 0) {
                     currentTrack?.let { prefs.saveTrackPosition(it.filePath, positionMs, durationMs) }
                 }
+
+                maybePreloadNextTrack()
 
                 if (sleepTimerMode.minutes > 0 && sleepTimerRemainingSec > 0) {
                     sleepTimerRemainingSec--
@@ -361,45 +375,43 @@ class StoryPlaybackService : Service() {
         prefs.saveAlbumLastTrack(track.albumPath, track.filePath)
 
         resolveJob?.cancel()
+        cancelPreload()
         if (track.sourceType == SourceType.LOCAL) {
             val uri = Uri.fromFile(File(track.filePath))
             val mediaSource = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(this))
                 .createMediaSource(MediaItem.fromUri(uri))
             prepareAndPlay(mediaSource)
         } else {
-            // 云端故事：异步解析网盘直链，通过 Media3 SimpleCache 边播边缓存；离线时自动回退至本地缓存
+            // 云端故事：优先复用刚预解析的 5 分钟内直链 + Media3 SimpleCache，实现连播秒开
+            if (forceRefreshAuth) {
+                resolvedStreamCache.remove(track.id)
+            }
             isBuffering = true
             notifyListeners()
             val expectedTrackId = track.id
             resolveJob = serviceScope.launch {
                 try {
-                    val stream = withContext(Dispatchers.IO) {
-                        val source = StoryBoxApp.instance.cloudStore.getSourceById(track.sourceId)
-                            ?: throw Exception("未找到对应网盘配置")
-                        CloudManager.resolveStream(
-                            config = source,
-                            remoteFileId = track.remoteFileId,
-                            forceRefreshAuth = forceRefreshAuth
-                        )
+                    val cachedEntry = if (!forceRefreshAuth) resolvedStreamCache[track.id] else null
+                    val stream = if (cachedEntry != null &&
+                        System.currentTimeMillis() - cachedEntry.first < STREAM_CACHE_TTL_MS
+                    ) {
+                        cachedEntry.second
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            val source = StoryBoxApp.instance.cloudStore.getSourceById(track.sourceId)
+                                ?: throw Exception("未找到对应网盘配置")
+                            CloudManager.resolveStream(
+                                config = source,
+                                remoteFileId = track.remoteFileId,
+                                forceRefreshAuth = forceRefreshAuth
+                            )
+                        }.also { fresh ->
+                            resolvedStreamCache[track.id] = System.currentTimeMillis() to fresh
+                        }
                     }
                     if (currentTrack?.id != expectedTrackId) return@launch
 
-                    val userAgent = stream.headers.entries
-                        .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
-                        ?.value
-                    val extraHeaders = stream.headers
-                        .filterKeys { !it.equals("User-Agent", ignoreCase = true) }
-
-                    val httpFactory = OkHttpDataSource.Factory(okHttpClient)
-                        .apply {
-                            if (!userAgent.isNullOrBlank()) setUserAgent(userAgent)
-                        }
-                        .setDefaultRequestProperties(extraHeaders)
-
-                    val cacheFactory = CacheDataSource.Factory()
-                        .setCache(StoryBoxApp.instance.audioCache)
-                        .setUpstreamDataSourceFactory(httpFactory)
-                        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                    val cacheFactory = buildCacheDataSourceFactory(stream)
 
                     val mediaItem = MediaItem.Builder()
                         .setUri(Uri.parse(stream.url))
@@ -437,6 +449,78 @@ class StoryPlaybackService : Service() {
                         notifyListeners()
                     }
                 }
+            }
+        }
+    }
+
+    private fun buildCacheDataSourceFactory(stream: PlayableStream): CacheDataSource.Factory {
+        val userAgent = stream.headers.entries
+            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value
+        val extraHeaders = stream.headers
+            .filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+
+        val httpFactory = OkHttpDataSource.Factory(okHttpClient)
+            .apply {
+                if (!userAgent.isNullOrBlank()) setUserAgent(userAgent)
+            }
+            .setDefaultRequestProperties(extraHeaders)
+
+        return CacheDataSource.Factory()
+            .setCache(StoryBoxApp.instance.audioCache)
+            .setUpstreamDataSourceFactory(httpFactory)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
+
+    private fun cancelPreload() {
+        activeCacheWriter?.cancel()
+        activeCacheWriter = null
+        preloadJob?.cancel()
+        preloadJob = null
+        preloadedTrackId = null
+    }
+
+    /**
+     * 当前集稳定播放 12 秒（或超过 35% 进度）后，在后台静默预解析并预缓存下一集前 4MB，实现连播零缓冲。
+     */
+    private fun maybePreloadNextTrack() {
+        if (prefs.repeatOne || sleepTimerMode == SleepTimerMode.END_OF_TRACK) return
+        val nextTrack = playlist.getOrNull(currentIndex + 1) ?: return
+        if (nextTrack.sourceType == SourceType.LOCAL) return
+        if (preloadedTrackId == nextTrack.id) return
+
+        val reachedThreshold = positionMs >= 12_000L ||
+            (durationMs > 0L && positionMs * 100L / durationMs >= 35L)
+        if (!reachedThreshold) return
+
+        preloadedTrackId = nextTrack.id
+        preloadJob?.cancel()
+        preloadJob = serviceScope.launch(Dispatchers.IO) {
+            try {
+                val source = StoryBoxApp.instance.cloudStore.getSourceById(nextTrack.sourceId) ?: return@launch
+                val stream = CloudManager.resolveStream(source, nextTrack.remoteFileId)
+                resolvedStreamCache[nextTrack.id] = System.currentTimeMillis() to stream
+
+                if (StoryBoxApp.instance.isTrackCached(nextTrack)) return@launch
+
+                val cacheDs = buildCacheDataSourceFactory(stream).createDataSource()
+                val dataSpec = DataSpec.Builder()
+                    .setUri(Uri.parse(stream.url))
+                    .setKey(stream.cacheKey)
+                    .setPosition(0L)
+                    .setLength(PRELOAD_BYTES)
+                    .build()
+                val writer = CacheWriter(cacheDs, dataSpec, null, null)
+                activeCacheWriter = writer
+                try {
+                    writer.cache()
+                } finally {
+                    if (activeCacheWriter === writer) {
+                        activeCacheWriter = null
+                    }
+                }
+            } catch (_: Exception) {
+                // 后台静默预加载失败绝不干扰当前播放
             }
         }
     }
@@ -652,6 +736,7 @@ class StoryPlaybackService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tickRunnable)
+        cancelPreload()
         serviceScope.cancel()
         currentTrack?.let { prefs.saveTrackPosition(it.filePath, positionMs, durationMs) }
         StoryBoxApp.instance.listeningStats.flush()

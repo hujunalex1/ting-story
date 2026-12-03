@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -33,6 +34,19 @@ class CloudSourcesActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCloudSourcesBinding
     private val cloudStore by lazy { StoryBoxApp.instance.cloudStore }
+
+    private val reloginLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val updatedName = result.data?.getStringExtra("updated_source_name") ?: "网盘账号"
+                renderLists()
+                com.storybox.launcher.ui.StoryNotice.show(
+                    binding.cloudSourcesRoot,
+                    "已更新「$updatedName」登录凭据，已挂载故事均保留",
+                    Snackbar.LENGTH_LONG
+                )
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,6 +148,22 @@ class CloudSourcesActivity : AppCompatActivity() {
                 row.sourceRowRoot.setOnClickListener { openBrowser() }
                 row.btnBrowseSource.applyTactilePress()
                 row.btnBrowseSource.setOnClickListener { openBrowser() }
+
+                val supportsRelogin = src.type == SourceType.QUARK || src.type == SourceType.BAIDU
+                row.btnReloginSource.visibility = if (supportsRelogin) View.VISIBLE else View.GONE
+                if (supportsRelogin) {
+                    row.btnReloginSource.applyTactilePress()
+                    row.btnReloginSource.setOnClickListener {
+                        val cls = if (src.type == SourceType.QUARK) {
+                            QuarkLoginActivity::class.java
+                        } else {
+                            BaiduLoginActivity::class.java
+                        }
+                        reloginLauncher.launch(
+                            Intent(this, cls).putExtra("update_source_id", src.id)
+                        )
+                    }
+                }
 
                 row.btnDeleteSource.setOnClickListener {
                     MaterialAlertDialogBuilder(this)

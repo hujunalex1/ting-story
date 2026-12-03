@@ -30,6 +30,7 @@ class BaiduLoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityBaiduLoginBinding
     private val cloudStore by lazy { StoryBoxApp.instance.cloudStore }
+    private var updateSourceId: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +39,12 @@ class BaiduLoginActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         setupEdgeToEdge(binding.baiduLoginRoot)
+        updateSourceId = intent.getStringExtra("update_source_id")
+        updateSourceId?.let { id ->
+            cloudStore.getSourceById(id)?.let { existing ->
+                binding.tvBaiduHint.text = "正在更新「${existing.name}」登录态，原有挂载专辑与进度均保留"
+            }
+        }
 
         binding.btnBaiduBack.applyTactilePress()
         binding.btnBaiduBack.setOnClickListener { finish() }
@@ -155,24 +162,31 @@ class BaiduLoginActivity : AppCompatActivity() {
 
     private fun verifyAndSave(cookie: String, accessToken: String) {
         binding.tvBaiduHint.text = "正在验证百度网盘连接…"
-        val cfg = CloudSourceConfig(
-            id = UUID.randomUUID().toString(),
-            type = SourceType.BAIDU,
-            name = "我的百度网盘",
-            cookie = cookie,
-            accessToken = accessToken
-        )
+        val existing = updateSourceId?.let { cloudStore.getSourceById(it) }
+        val cfg = existing?.copy(cookie = cookie, accessToken = accessToken)
+            ?: CloudSourceConfig(
+                id = UUID.randomUUID().toString(),
+                type = SourceType.BAIDU,
+                name = "我的百度网盘",
+                cookie = cookie,
+                accessToken = accessToken
+            )
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     BaiduPanClient.listFolder(cfg, "/")
                 }
                 cloudStore.saveSource(cfg)
-                startActivity(
-                    Intent(this@BaiduLoginActivity, CloudBrowserActivity::class.java)
-                        .putExtra("source_id", cfg.id)
-                )
-                finish()
+                if (existing != null) {
+                    setResult(RESULT_OK, Intent().putExtra("updated_source_name", existing.name))
+                    finish()
+                } else {
+                    startActivity(
+                        Intent(this@BaiduLoginActivity, CloudBrowserActivity::class.java)
+                            .putExtra("source_id", cfg.id)
+                    )
+                    finish()
+                }
             } catch (e: Exception) {
                 binding.tvBaiduHint.text = "验证失败：${e.message}"
                 com.storybox.launcher.ui.StoryNotice.show(

@@ -136,7 +136,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 剧集目录细线表头 -->
+    <!-- 剧集目录细线表头：共 N 集 + 定位当前 / 正倒序 / 搜索 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -146,21 +146,99 @@
         android:paddingBottom="10dp">
 
         <TextView
+            android:id="@+id/tvEpisodeCountHeader"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFeatureSettings="tnum"
             android:text="剧集目录"
             android:textColor="@color/ink_secondary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvEpisodeCountHeader"
+            android:id="@+id/btnLocateCurrent"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_pill_warm"
             android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="定位当前"
+            android:textColor="@color/accent_primary"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnToggleSort"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_pill_warm"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="正序 ↓"
             android:textColor="@color/ink_secondary"
-            android:textSize="13sp" />
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnToggleSearch"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_pill_warm"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="搜集"
+            android:textColor="@color/ink_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 可展开轻量搜集框（支持集号如 168 或标题关键词） -->
+    <LinearLayout
+        android:id="@+id/searchBarContainer"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginHorizontal="22dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_segment_container"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="8dp"
+        android:visibility="gone">
+
+        <EditText
+            android:id="@+id/etTrackSearch"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="输入集号（如 168）或故事关键词"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:textColor="@color/ink_primary"
+            android:textColorHint="@color/ink_secondary"
+            android:textSize="13.5sp" />
+
+        <TextView
+            android:id="@+id/btnClearSearch"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="@color/ink_secondary"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <View
@@ -182,6 +260,16 @@
             android:paddingHorizontal="12dp"
             android:paddingTop="6dp"
             android:paddingBottom="104dp" />
+
+        <TextView
+            android:id="@+id/tvSearchEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="48dp"
+            android:textColor="@color/ink_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
 
         <View
             android:id="@+id/miniPlayerScrim"
