@@ -106,7 +106,7 @@
                     android:layout_marginStart="5dp"
                     android:layout_marginBottom="3dp"
                     android:fontFeatureSettings="tnum"
-                    android:text="/ 512 MB 已缓存"
+                    android:text="/ 2048 MB 已缓存"
                     android:textColor="@color/ink_on_banner_secondary"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -117,7 +117,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="5dp"
                 android:layout_marginTop="11dp"
-                android:max="512"
+                android:max="2048"
                 android:progress="0"
                 android:progressBackgroundTint="@color/storybox_track_bg"
                 android:progressTint="@color/accent_amber" />

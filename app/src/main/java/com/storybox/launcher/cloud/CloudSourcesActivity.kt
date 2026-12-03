@@ -110,7 +110,7 @@ class CloudSourcesActivity : AppCompatActivity() {
     private fun renderLists() {
         val cacheMb = StoryBoxApp.instance.getAudioCacheSizeMb()
         MotionKit.animateIntText(binding.tvCacheUsage, cacheMb)
-        binding.progressCacheUsage.progress = cacheMb.coerceIn(0, 512)
+        binding.progressCacheUsage.progress = cacheMb.coerceIn(0, StoryBoxApp.CACHE_MAX_MB)
 
         // 1. 已绑定网盘（无外框细线台账 + 柔雾星夜蓝浏览胶囊）
         binding.containerSources.removeAllViews()

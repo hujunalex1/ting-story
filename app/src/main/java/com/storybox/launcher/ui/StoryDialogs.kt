@@ -711,6 +711,166 @@ object StoryDialogs {
         dialog.show()
     }
 
+    /**
+     * 云端专辑一键离线缓存暖纸抽屉：支持「离线接下来 20 集」「离线整本剩余」与「清理本专辑离线缓存」。
+     */
+    fun showOfflineCacheSheet(
+        context: Context,
+        albumTitle: String,
+        totalCount: Int,
+        cachedCount: Int,
+        nextBatchCount: Int,
+        remainingAllCount: Int,
+        cacheUsedMb: Int,
+        cacheMaxMb: Int,
+        freeStorageGbText: String,
+        onCacheNextBatch: () -> Unit,
+        onCacheAllRemaining: () -> Unit,
+        onClearAlbumCache: () -> Unit
+    ) {
+        val dialog = createRoundedSheetDialog(context)
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet_surface)
+            setPadding(context.dp(22), context.dp(12), context.dp(22), context.dp(20))
+        }
+        applySheetBottomInsets(root, context.dp(20))
+
+        root.addView(buildDragHandle(context))
+
+        val tvTitle = TextView(context).apply {
+            text = "离线缓存 · $albumTitle"
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(context, R.color.ink_primary))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = context.dp(14) }
+        }
+        root.addView(tvTitle)
+
+        val tvSub = TextView(context).apply {
+            text = "已离线 $cachedCount / $totalCount 集 · 缓存池 $cacheUsedMb / $cacheMaxMb MB · 剩余空间 $freeStorageGbText"
+            textSize = 12.5f
+            fontFeatureSettings = "tnum"
+            setTextColor(ContextCompat.getColor(context, R.color.ink_secondary))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = context.dp(4)
+                bottomMargin = context.dp(16)
+            }
+        }
+        root.addView(tvSub)
+
+        if (remainingAllCount <= 0) {
+            val tvDone = TextView(context).apply {
+                text = "本专辑全部 $totalCount 集均已离线缓存，无网外出也能顺畅收听"
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(context, R.color.accent_cloud))
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(context.dp(14), context.dp(14), context.dp(14), context.dp(14))
+                background = GradientDrawable().apply {
+                    cornerRadius = context.dp(14).toFloat()
+                    setColor(ContextCompat.getColor(context, R.color.accent_cloud_soft))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
+            root.addView(tvDone)
+        } else {
+            val primaryLabel = if (nextBatchCount < remainingAllCount) {
+                "离线接下来 $nextBatchCount 集（从当前进度起）"
+            } else {
+                "一键离线剩余 $remainingAllCount 集"
+            }
+            val btnNext = TextView(context).apply {
+                text = primaryLabel
+                gravity = Gravity.CENTER
+                textSize = 14.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(context, R.color.ink_on_primary))
+                setBackgroundResource(R.drawable.bg_play_all_btn)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    context.dp(48)
+                )
+                applyTactilePress(pressedScale = 0.97f)
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    dialog.dismiss()
+                    if (nextBatchCount < remainingAllCount) {
+                        onCacheNextBatch()
+                    } else {
+                        onCacheAllRemaining()
+                    }
+                }
+            }
+            root.addView(btnNext)
+
+            if (nextBatchCount < remainingAllCount) {
+                val btnAll = TextView(context).apply {
+                    text = "离线整本未缓存（共 $remainingAllCount 集）"
+                    gravity = Gravity.CENTER
+                    textSize = 14f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(ContextCompat.getColor(context, R.color.ink_primary))
+                    background = GradientDrawable().apply {
+                        cornerRadius = context.dp(24).toFloat()
+                        setColor(ContextCompat.getColor(context, R.color.surface_container_low))
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        context.dp(46)
+                    ).apply { topMargin = context.dp(10) }
+                    applyTactilePress(pressedScale = 0.97f)
+                    setOnClickListener {
+                        it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        dialog.dismiss()
+                        onCacheAllRemaining()
+                    }
+                }
+                root.addView(btnAll)
+            }
+        }
+
+        if (cachedCount > 0) {
+            val btnClear = TextView(context).apply {
+                text = "清理本专辑离线缓存（$cachedCount 集）"
+                gravity = Gravity.CENTER
+                textSize = 13.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(context, R.color.accent_danger))
+                background = GradientDrawable().apply {
+                    cornerRadius = context.dp(22).toFloat()
+                    setColor(ContextCompat.getColor(context, R.color.accent_heart_soft))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    context.dp(44)
+                ).apply { topMargin = context.dp(10) }
+                applyTactilePress(pressedScale = 0.97f)
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    dialog.dismiss()
+                    onClearAlbumCache()
+                }
+            }
+            root.addView(btnClear)
+        }
+
+        dialog.setContentView(root)
+        expandSheetDialog(dialog)
+        dialog.show()
+    }
+
     private fun createRoundedSheetDialog(context: Context): BottomSheetDialog {
         return BottomSheetDialog(context).apply {
             setOnShowListener {

@@ -56,7 +56,7 @@ Many households have a retired Android phone sitting in a drawer—screen intact
 - **Lock-Screen Artwork & Continuity**: Powered by Media3 ExoPlayer, foreground service, and `MediaSession`; displays album cover art on lock-screen media cards and the notification shade with seamless screen-off chapter advancement.
 - **Complete Audiobook Controls**: Auto-saves playback position, supports `0.8x–1.5x` speed, sequential / repeat-one modes, sleep timer (end of track or 15–60 min), and an episode drawer.
 - **Fast Large-Album Navigation**: One-tap jump to the current/last episode, instant episode-number or keyword search, and ascending/descending sort toggle.
-- **Offline Cache & Next-Track Preload**: 512MB `SimpleCache` caches cloud tracks as they play for offline replay, plus silent background preloading of the next track for near-instant transitions.
+- **2GB Offline Cache & One-Tap Batch Download**: 2GB `SimpleCache` caches cloud tracks as they play and lets you batch-cache the next 20 episodes or an entire album in the background (with live progress, per-album cleanup, and instant 0ms airplane-mode playback), plus silent next-track preloading.
 
 ### 🛡️ Parental Controls & 7-Day Listening Report
 - **Child-Proof PIN Entry**: Long-press the top-right lock icon and enter the parent PIN (default `1234`, changeable in settings).

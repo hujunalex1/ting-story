@@ -400,6 +400,23 @@ class StoryPlaybackService : Service() {
                 .createMediaSource(MediaItem.fromUri(uri))
             prepareAndPlay(mediaSource)
         } else {
+            // 若该集已完整离线写入 SimpleCache，直接走纯本地缓存零网络秒播（高铁/飞机飞行模式零等待）
+            val fullCacheKey = track.cacheKey()
+            if (!forceRefreshAuth && fullCacheKey != null && StoryBoxApp.instance.isTrackFullyCached(track)) {
+                val cacheOnlyFactory = CacheDataSource.Factory()
+                    .setCache(StoryBoxApp.instance.audioCache)
+                    .setUpstreamDataSourceFactory(null)
+                    .setCacheWriteDataSinkFactory(null)
+                val mediaItem = MediaItem.Builder()
+                    .setUri(Uri.parse("https://offline.cloudear.local/$fullCacheKey"))
+                    .setCustomCacheKey(fullCacheKey)
+                    .build()
+                val mediaSource = ProgressiveMediaSource.Factory(cacheOnlyFactory)
+                    .createMediaSource(mediaItem)
+                prepareAndPlay(mediaSource)
+                return
+            }
+
             // 云端故事：优先复用刚预解析的 5 分钟内直链 + Media3 SimpleCache，实现连播秒开
             if (forceRefreshAuth) {
                 resolvedStreamCache.remove(track.id)

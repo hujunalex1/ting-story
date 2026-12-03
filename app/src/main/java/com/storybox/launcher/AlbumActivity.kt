@@ -7,6 +7,7 @@ import android.content.ServiceConnection
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.IBinder
+import android.os.StatFs
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -25,10 +26,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
+import com.storybox.launcher.cloud.BatchCacheProgress
+import com.storybox.launcher.cloud.OfflineCacheManager
 import com.storybox.launcher.data.CustomCoverStore
 import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.databinding.ActivityAlbumBinding
 import com.storybox.launcher.databinding.ItemTrackRowBinding
+import com.storybox.launcher.model.SourceType
 import com.storybox.launcher.model.StoryAlbum
 import com.storybox.launcher.model.StoryTrack
 import com.storybox.launcher.service.StoryPlaybackService
@@ -45,10 +49,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
+class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener, OfflineCacheManager.Listener {
 
     private lateinit var binding: ActivityAlbumBinding
     private val prefs by lazy { StoryBoxApp.instance.prefs }
+    private val offlineCacheManager by lazy { StoryBoxApp.instance.offlineCacheManager }
     private var album: StoryAlbum? = null
     private lateinit var trackAdapter: TrackAdapter
     private var playbackService: StoryPlaybackService? = null
@@ -174,6 +179,14 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                 anchorView = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
             )
         }
+        binding.btnOfflineCache.applyTactilePress(pressedScale = 0.92f)
+        binding.btnOfflineCache.setOnClickListener {
+            album?.let { openOfflineCacheSheet(it) }
+        }
+        binding.btnCancelOffline.setOnClickListener {
+            offlineCacheManager.cancel()
+        }
+        offlineCacheManager.addListener(this)
         binding.miniPlayerBar.applyTactilePress()
         binding.miniPlayerBar.setOnClickListener {
             startActivity(Intent(this, PlayerActivity::class.java))
@@ -226,6 +239,7 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
     }
 
     override fun onDestroy() {
+        offlineCacheManager.removeListener(this)
         if (bound) {
             playbackService?.removeListener(this)
             unbindService(connection)
@@ -277,7 +291,11 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         )
 
         binding.tvHeaderTitle.text = cleanTitle
-        binding.tvAlbumSourcePill.text = if (isFavorites) "收藏夹" else "${a.sourceType.displayName} · 边播边缓存"
+        binding.tvAlbumSourcePill.text = when {
+            isFavorites -> "收藏夹"
+            a.sourceType == SourceType.LOCAL -> "本地故事"
+            else -> a.sourceType.displayName
+        }
         val doneCount = a.tracks.count { prefs.isTrackCompleted(it.filePath) }
         binding.tvHeaderSub.text = getString(R.string.album_header_sub_fmt, a.tracks.size, doneCount)
 
@@ -297,8 +315,13 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             renderFavoriteBookButton(prefs.isFavoriteAlbum(a.dirPath))
         }
 
+        val showOffline = !isFavorites && a.sourceType != SourceType.LOCAL && a.tracks.isNotEmpty()
+        binding.btnOfflineCache.visibility = if (showOffline) View.VISIBLE else View.GONE
+
         allTracks = a.tracks
         isFavoritesAlbum = isFavorites
+        updateOfflineButtonAppearance()
+        renderBatchProgress(offlineCacheManager.currentState)
         updateDirectoryControls()
         rebuildTrackList()
         syncPlaybackUi()
@@ -416,6 +439,149 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         } else {
             binding.tvSearchEmpty.visibility = View.GONE
         }
+    }
+
+    private fun updateOfflineButtonAppearance() {
+        val currentAlbum = album ?: return
+        if (binding.btnOfflineCache.visibility != View.VISIBLE) return
+        val total = currentAlbum.tracks.size
+        val cachedCount = StoryBoxApp.instance.countFullyCachedTracks(currentAlbum.tracks)
+        val allCached = cachedCount > 0 && cachedCount >= total
+        val downloading = offlineCacheManager.isAlbumDownloading(currentAlbum.dirPath)
+
+        binding.tvOfflineCacheLabel.text = when {
+            downloading -> "离线中…"
+            allCached -> "已全部离线"
+            cachedCount > 0 -> "已离线 $cachedCount/$total"
+            else -> "离线缓存"
+        }
+        val tintColor = ContextCompat.getColor(
+            this,
+            if (downloading || allCached) R.color.accent_cloud else R.color.accent_primary
+        )
+        binding.ivOfflineCacheIcon.setColorFilter(tintColor)
+        binding.tvOfflineCacheLabel.setTextColor(tintColor)
+    }
+
+    private fun openOfflineCacheSheet(target: StoryAlbum) {
+        val anchor = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+        if (offlineCacheManager.isAlbumDownloading(target.dirPath)) {
+            StoryNotice.show(binding.albumRoot, "正在后台离线本专辑，可点上方「取消」停止", anchorView = anchor)
+            return
+        }
+
+        val app = StoryBoxApp.instance
+        val cleanTitle = StoryRepository.cleanAlbumDisplayName(target.name)
+        val totalCount = target.tracks.size
+        val cachedCount = app.countFullyCachedTracks(target.tracks)
+        val remainingAll = target.tracks.filter { !app.isTrackFullyCached(it) }
+
+        val targetPath = resolveTargetTrackPath()
+        val startIdx = if (targetPath != null) {
+            target.tracks.indexOfFirst { it.filePath == targetPath }.coerceAtLeast(0)
+        } else {
+            0
+        }
+        val forwardUncached = target.tracks.drop(startIdx).filter { !app.isTrackFullyCached(it) }
+        val nextBatch = if (forwardUncached.isNotEmpty()) {
+            forwardUncached.take(20)
+        } else {
+            remainingAll.take(20)
+        }
+
+        val freeGbText = try {
+            val stat = StatFs(cacheDir.absolutePath)
+            val freeGb = stat.availableBytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
+            String.format("%.1f GB", freeGb)
+        } catch (_: Exception) {
+            "未知"
+        }
+
+        StoryDialogs.showOfflineCacheSheet(
+            context = this,
+            albumTitle = cleanTitle,
+            totalCount = totalCount,
+            cachedCount = cachedCount,
+            nextBatchCount = nextBatch.size,
+            remainingAllCount = remainingAll.size,
+            cacheUsedMb = app.getAudioCacheSizeMb(),
+            cacheMaxMb = StoryBoxApp.CACHE_MAX_MB,
+            freeStorageGbText = freeGbText,
+            onCacheNextBatch = {
+                val queued = offlineCacheManager.startBatch(target.dirPath, cleanTitle, nextBatch)
+                if (queued > 0) {
+                    StoryNotice.show(binding.albumRoot, "开始后台离线接下来 $queued 集，退出本页也会继续", anchorView = anchor)
+                }
+            },
+            onCacheAllRemaining = {
+                val queued = offlineCacheManager.startBatch(target.dirPath, cleanTitle, remainingAll)
+                if (queued > 0) {
+                    StoryNotice.show(binding.albumRoot, "开始后台离线全部剩余 $queued 集，退出本页也会继续", anchorView = anchor)
+                }
+            },
+            onClearAlbumCache = {
+                lifecycleScope.launch {
+                    val cleared = withContext(Dispatchers.IO) { app.clearAlbumCache(target.tracks) }
+                    updateOfflineButtonAppearance()
+                    trackAdapter.notifyDataSetChanged()
+                    StoryNotice.show(binding.albumRoot, "已清理本专辑 $cleared 集离线缓存", anchorView = anchor)
+                }
+            }
+        )
+    }
+
+    private fun renderBatchProgress(state: BatchCacheProgress?) {
+        val currentPath = album?.dirPath
+        if (state != null && state.isRunning && state.albumPath == currentPath) {
+            binding.offlineProgressContainer.visibility = View.VISIBLE
+            val doneSoFar = state.completedCount + state.failedCount
+            val displayIdx = (doneSoFar + 1).coerceAtMost(state.totalCount)
+            val overallPct = (((doneSoFar.toFloat() + state.currentTrackPercent / 100f) / state.totalCount.coerceAtLeast(1)) * 100f)
+                .toInt()
+                .coerceIn(0, 100)
+            binding.tvOfflineProgress.text =
+                "正在离线 $displayIdx/${state.totalCount} · ${state.currentTrackTitle} (${state.currentTrackPercent}%)"
+            binding.progressOfflineBatch.progress = overallPct
+        } else {
+            binding.offlineProgressContainer.visibility = View.GONE
+        }
+        updateOfflineButtonAppearance()
+    }
+
+    override fun onBatchProgress(state: BatchCacheProgress?) {
+        renderBatchProgress(state)
+    }
+
+    override fun onTrackCached(albumPath: String, trackFilePath: String) {
+        if (albumPath == album?.dirPath) {
+            trackAdapter.notifyTrackPathChanged(trackFilePath)
+            updateOfflineButtonAppearance()
+        }
+    }
+
+    override fun onBatchFinished(
+        albumPath: String,
+        albumName: String,
+        succeeded: Int,
+        failed: Int,
+        cancelled: Boolean
+    ) {
+        renderBatchProgress(null)
+        if (albumPath != album?.dirPath) return
+        val anchor = if (binding.miniPlayerBar.visibility == View.VISIBLE) binding.miniPlayerBar else null
+        val msg = when {
+            cancelled && succeeded > 0 -> "已取消离线，本次已完成 $succeeded 集"
+            cancelled -> "已取消离线下载"
+            failed > 0 -> "离线完成：成功 $succeeded 集，$failed 集失败"
+            succeeded > 0 -> "已离线缓存 $succeeded 集，断网也能畅听"
+            else -> return
+        }
+        StoryNotice.show(
+            anchorContainer = binding.albumRoot,
+            message = msg,
+            duration = Snackbar.LENGTH_LONG,
+            anchorView = anchor
+        )
     }
 
     private fun renderFavoriteBookButton(favorited: Boolean) {
@@ -551,6 +717,11 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         fun findAdapterPositionByPath(path: String): Int =
             items.indexOfFirst { it.track.filePath == path }
 
+        fun notifyTrackPathChanged(path: String) {
+            val idx = items.indexOfFirst { it.track.filePath == path }
+            if (idx >= 0) notifyItemChanged(idx)
+        }
+
         fun updatePlaybackState(path: String?, playing: Boolean, posMs: Long, durMs: Long) {
             val prevPath = currentPath
             val prevPlaying = isPlaying
@@ -650,13 +821,17 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                 }
                 holder.b.vTrackPlayingDot.visibility = View.GONE
 
+                val isCloudOffline = track.sourceType != SourceType.LOCAL &&
+                    StoryBoxApp.instance.isTrackFullyCached(track)
+                val offlineSuffix = if (isCloudOffline) " · 已离线" else ""
+
                 if (isDone) {
                     holder.b.tvTrackNumber.setTextColor(ColorUtils.setAlphaComponent(ContextCompat.getColor(ctx, R.color.ink_secondary), 165))
                     holder.b.tvTrackTitle.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
                     holder.b.tvTrackTitle.setTypeface(null, android.graphics.Typeface.NORMAL)
 
                     holder.b.trackStatusRow.visibility = View.VISIBLE
-                    holder.b.tvTrackStatus.text = originBookPrefix + getString(R.string.track_done)
+                    holder.b.tvTrackStatus.text = originBookPrefix + getString(R.string.track_done) + offlineSuffix
                     holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
                 } else {
                     holder.b.tvTrackNumber.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
@@ -666,12 +841,16 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener {
                     if (savedPos > 5000) {
                         holder.b.trackStatusRow.visibility = View.VISIBLE
                         holder.b.tvTrackStatus.text =
-                            originBookPrefix + getString(R.string.track_last_pos_fmt, formatDurationMs(savedPos))
+                            originBookPrefix + getString(R.string.track_last_pos_fmt, formatDurationMs(savedPos)) + offlineSuffix
                         holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
                     } else if (isFavoritesList) {
                         holder.b.trackStatusRow.visibility = View.VISIBLE
-                        holder.b.tvTrackStatus.text = StoryRepository.cleanAlbumDisplayName(track.albumName)
+                        holder.b.tvTrackStatus.text = StoryRepository.cleanAlbumDisplayName(track.albumName) + offlineSuffix
                         holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.ink_secondary))
+                    } else if (isCloudOffline) {
+                        holder.b.trackStatusRow.visibility = View.VISIBLE
+                        holder.b.tvTrackStatus.text = "已离线"
+                        holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.accent_cloud))
                     } else {
                         holder.b.trackStatusRow.visibility = View.GONE
                     }

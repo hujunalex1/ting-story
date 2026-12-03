@@ -89,7 +89,7 @@
     <!-- Cloud Sources & Browser -->
     <string name="cloud_sources_title">网盘故事源管理</string>
     <string name="cloud_add_section">添加网盘账号</string>
-    <string name="cloud_add_subtitle">云端音频支持 512MB 边听边缓存，听过后离线可播</string>
+    <string name="cloud_add_subtitle">云端音频支持 2GB 边听边缓存与整本离线，无网也能顺畅播放</string>
     <string name="cloud_bound_section">已绑定网盘</string>
     <string name="cloud_mounted_section">已挂载到儿童桌面</string>
     <string name="cloud_browse">浏览</string>
