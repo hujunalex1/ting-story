@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Resolve version
         id: version
@@ -96,11 +98,26 @@ jobs:
           sha256sum "${{ steps.version.outputs.apk_name }}" > "${{ steps.version.outputs.apk_name }}.sha256"
           cat "${{ steps.version.outputs.apk_name }}.sha256"
 
+      - name: Generate release notes
+        shell: bash
+        run: |
+          python3 .github/scripts/generate_release_notes.py \
+            --version "${{ steps.version.outputs.version }}" \
+            --tag "${{ github.ref_name }}" \
+            --apk-name "${{ steps.version.outputs.apk_name }}" \
+            --signing-mode "${{ steps.signing.outputs.mode }}" \
+            --sha256-file "dist/${{ steps.version.outputs.apk_name }}.sha256" \
+            --changelog "CHANGELOG.md" \
+            --output "dist/RELEASE_BODY.md"
+          cat dist/RELEASE_BODY.md
+
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: TingStory-v${{ steps.version.outputs.version }}
-          path: dist/*
+          path: |
+            dist/*.apk
+            dist/*.sha256
           retention-days: 14
 
       - name: Publish GitHub Release
@@ -111,17 +128,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           prerelease: ${{ steps.version.outputs.prerelease }}
           generate_release_notes: true
+          body_path: dist/RELEASE_BODY.md
           files: |
             dist/${{ steps.version.outputs.apk_name }}
             dist/${{ steps.version.outputs.apk_name }}.sha256
-          body: |
-            ## 📦 安装
-
-            下载下方 `${{ steps.version.outputs.apk_name }}`，在 Android 8.0+ 设备上安装；或通过 ADB：
-
-            ```bash
-            adb install -r -g ${{ steps.version.outputs.apk_name }}
-            adb shell cmd package set-home-activity com.storybox.launcher/.HomeLauncherActivity
-            ```
-
-            签名方式：`${{ steps.signing.outputs.mode }}`

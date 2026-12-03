@@ -29,6 +29,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -113,6 +114,7 @@ class StoryPlaybackService : Service() {
     private var tickCounter = 0
     private var pendingResumePosMs: Long = 0L
     private var resolveJob: Job? = null
+    private var retriedAuthTrackId: String? = null
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -126,6 +128,13 @@ class StoryPlaybackService : Service() {
 
                 tickCounter++
                 prefs.addUsedSeconds(1L)
+                currentTrack?.let {
+                    StoryBoxApp.instance.listeningStats.recordListeningTick(
+                        albumPath = it.albumPath,
+                        albumName = it.albumName,
+                        seconds = 1L
+                    )
+                }
 
                 if (tickCounter % 3 == 0) {
                     currentTrack?.let { prefs.saveTrackPosition(it.filePath, positionMs, durationMs) }
@@ -179,6 +188,7 @@ class StoryPlaybackService : Service() {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 isBuffering = playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_READY) {
+                    retriedAuthTrackId = null
                     val dur = exoPlayer.duration
                     if (dur > 0) durationMs = dur
                     if (pendingResumePosMs > 0 && pendingResumePosMs < dur - 3000) {
@@ -207,12 +217,31 @@ class StoryPlaybackService : Service() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val track = currentTrack
+                val httpCode = findHttpResponseCode(error)
+                if (track != null &&
+                    track.sourceType != SourceType.LOCAL &&
+                    httpCode in setOf(401, 403, 412) &&
+                    retriedAuthTrackId != track.id
+                ) {
+                    // 直链过期或夸克 __puus 轮换触发 412/403/401：静默刷新 Cookie 并重新解析直链自愈一次
+                    retriedAuthTrackId = track.id
+                    prefs.saveTrackPosition(track.filePath, positionMs, durationMs)
+                    startTrack(track, resumeSavedPos = true, forceRefreshAuth = true)
+                    return
+                }
+
                 this@StoryPlaybackService.isPlaying = false
                 isBuffering = false
+                val friendlyMsg = when (httpCode) {
+                    401, 403, 412 -> "网盘登录状态已过期 ($httpCode)，请在家长中心 → 网盘管理中重新登录"
+                    404 -> "云端音频文件不存在 (404)，请刷新网盘目录"
+                    else -> "播放出错：${error.message ?: "请检查网络或网盘登录状态"}"
+                }
                 Toast.makeText(
                     applicationContext,
-                    "播放出错：${error.message ?: "请检查网络或网盘登录状态"}",
-                    Toast.LENGTH_SHORT
+                    friendlyMsg,
+                    Toast.LENGTH_LONG
                 ).show()
                 updateMediaSession()
                 notifyListeners()
@@ -223,6 +252,7 @@ class StoryPlaybackService : Service() {
     private fun handleTrackCompleted() {
         val track = currentTrack ?: return
         prefs.markTrackCompleted(track.filePath)
+        StoryBoxApp.instance.listeningStats.recordTrackCompleted(track.albumPath, track.albumName)
         if (sleepTimerMode == SleepTimerMode.END_OF_TRACK) {
             sleepTimerMode = SleepTimerMode.OFF
             sleepTimerRemainingSec = 0L
@@ -298,8 +328,28 @@ class StoryPlaybackService : Service() {
         startTrack(tracks[startIndex], resumeSavedPos)
     }
 
-    private fun startTrack(track: StoryTrack, resumeSavedPos: Boolean) {
+    private fun findHttpResponseCode(error: Throwable?): Int? {
+        var cur: Throwable? = error
+        var depth = 0
+        while (cur != null && depth < 8) {
+            if (cur is HttpDataSource.InvalidResponseCodeException) {
+                return cur.responseCode
+            }
+            cur = cur.cause
+            depth++
+        }
+        return null
+    }
+
+    private fun startTrack(
+        track: StoryTrack,
+        resumeSavedPos: Boolean,
+        forceRefreshAuth: Boolean = false
+    ) {
         enforceMaxVolume()
+        if (!forceRefreshAuth) {
+            retriedAuthTrackId = null
+        }
         val savedPos = if (resumeSavedPos) prefs.getTrackPosition(track.filePath) else 0L
         pendingResumePosMs = if (savedPos > 1000L) savedPos else 0L
         positionMs = pendingResumePosMs
@@ -326,12 +376,25 @@ class StoryPlaybackService : Service() {
                     val stream = withContext(Dispatchers.IO) {
                         val source = StoryBoxApp.instance.cloudStore.getSourceById(track.sourceId)
                             ?: throw Exception("未找到对应网盘配置")
-                        CloudManager.resolveStream(source, track.remoteFileId)
+                        CloudManager.resolveStream(
+                            config = source,
+                            remoteFileId = track.remoteFileId,
+                            forceRefreshAuth = forceRefreshAuth
+                        )
                     }
                     if (currentTrack?.id != expectedTrackId) return@launch
 
+                    val userAgent = stream.headers.entries
+                        .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+                        ?.value
+                    val extraHeaders = stream.headers
+                        .filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+
                     val httpFactory = OkHttpDataSource.Factory(okHttpClient)
-                        .setDefaultRequestProperties(stream.headers)
+                        .apply {
+                            if (!userAgent.isNullOrBlank()) setUserAgent(userAgent)
+                        }
+                        .setDefaultRequestProperties(extraHeaders)
 
                     val cacheFactory = CacheDataSource.Factory()
                         .setCache(StoryBoxApp.instance.audioCache)
@@ -417,6 +480,7 @@ class StoryPlaybackService : Service() {
         exoPlayer.playWhenReady = false
         isPlaying = false
         currentTrack?.let { prefs.saveTrackPosition(it.filePath, positionMs, durationMs) }
+        StoryBoxApp.instance.listeningStats.flush()
         updateMediaSession()
         updateNotification()
         notifyListeners()
@@ -590,6 +654,7 @@ class StoryPlaybackService : Service() {
         handler.removeCallbacks(tickRunnable)
         serviceScope.cancel()
         currentTrack?.let { prefs.saveTrackPosition(it.filePath, positionMs, durationMs) }
+        StoryBoxApp.instance.listeningStats.flush()
         exoPlayer.release()
         mediaSession.release()
         super.onDestroy()

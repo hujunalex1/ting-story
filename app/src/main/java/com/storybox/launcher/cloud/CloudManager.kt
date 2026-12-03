@@ -1,5 +1,6 @@
 package com.storybox.launcher.cloud
 
+import com.storybox.launcher.StoryBoxApp
 import com.storybox.launcher.data.StoryRepository
 import com.storybox.launcher.model.SourceType
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,9 @@ object CloudManager {
 
     fun listFolder(config: CloudSourceConfig, folderId: String): List<CloudFileItem> {
         return when (config.type) {
-            SourceType.QUARK -> QuarkClient.listFolder(config.cookie, folderId)
+            SourceType.QUARK -> QuarkClient.listFolder(config.cookie, folderId) { updatedCookie ->
+                persistUpdatedCookie(config, updatedCookie)
+            }
             SourceType.WEBDAV -> WebDavClient.listFolder(config, folderId)
             SourceType.BAIDU -> BaiduPanClient.listFolder(config, folderId)
             SourceType.ALIYUN -> throw Exception("阿里云盘需在开放平台申请 ClientID 后激活（也可先通过 WebDAV / OpenList 挂载）")
@@ -31,13 +34,34 @@ object CloudManager {
         }
     }
 
-    fun resolveStream(config: CloudSourceConfig, remoteFileId: String): PlayableStream {
+    fun resolveStream(
+        config: CloudSourceConfig,
+        remoteFileId: String,
+        forceRefreshAuth: Boolean = false
+    ): PlayableStream {
         return when (config.type) {
-            SourceType.QUARK -> QuarkClient.resolveDownloadUrl(config.cookie, remoteFileId)
+            SourceType.QUARK -> QuarkClient.resolveDownloadUrl(
+                cookie = config.cookie,
+                fid = remoteFileId,
+                forceRefreshCookie = forceRefreshAuth
+            ) { updatedCookie ->
+                persistUpdatedCookie(config, updatedCookie)
+            }
             SourceType.WEBDAV -> WebDavClient.resolvePlayableStream(config, remoteFileId)
             SourceType.BAIDU -> BaiduPanClient.resolvePlayableStream(config, remoteFileId)
             SourceType.ALIYUN -> throw Exception("阿里云盘尚未配置开放平台授权")
             SourceType.LOCAL -> throw Exception("本地文件无需解析云端直链")
+        }
+    }
+
+    private fun persistUpdatedCookie(config: CloudSourceConfig, updatedCookie: String) {
+        if (updatedCookie.isBlank() || updatedCookie == config.cookie) return
+        runCatching {
+            val store = StoryBoxApp.instance.cloudStore
+            val latest = store.getSourceById(config.id) ?: config
+            if (latest.cookie != updatedCookie) {
+                store.saveSource(latest.copy(cookie = updatedCookie))
+            }
         }
     }
 

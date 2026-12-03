@@ -7,33 +7,38 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
-import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.storybox.launcher.cloud.CloudSourcesActivity
+import com.storybox.launcher.data.DayBarSummary
+import com.storybox.launcher.data.StoryRepository
+import com.storybox.launcher.data.TopAlbumSummary
 import com.storybox.launcher.databinding.ActivityParentControlBinding
+import com.storybox.launcher.ui.ClothBookBinder
 import com.storybox.launcher.ui.MotionKit
 import com.storybox.launcher.ui.UiHelpers.applyTactilePress
 import com.storybox.launcher.ui.UiHelpers.dp
 import com.storybox.launcher.ui.UiHelpers.setupEdgeToEdge
-import kotlin.math.roundToInt
 
 class ParentControlActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityParentControlBinding
     private val prefs by lazy { StoryBoxApp.instance.prefs }
     private val cloudStore by lazy { StoryBoxApp.instance.cloudStore }
+    private val listeningStats by lazy { StoryBoxApp.instance.listeningStats }
     private var suppressSwitchCallbacks = false
     private var hasRenderedOnce = false
+    private var selectedReportDayIndex = 6
     private val segmentViews = mutableListOf<View>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,6 +54,27 @@ class ParentControlActivity : AppCompatActivity() {
         binding.btnManageCloudSources.setOnClickListener {
             startActivity(Intent(this, CloudSourcesActivity::class.java))
             MotionKit.applyForwardTransition(this)
+        }
+
+        // 近 7 天收听小报交互：点击柱子切换单日详情 + 一键清空（支持撤销）
+        binding.weeklyChart.onDaySelected = { idx, day ->
+            selectedReportDayIndex = idx
+            bindSelectedDayDetail(day)
+        }
+        binding.btnClearWeeklyStats.setOnClickListener {
+            val backupJson = listeningStats.exportRawJson()
+            listeningStats.clearAll()
+            selectedReportDayIndex = 6
+            refreshUi()
+            com.storybox.launcher.ui.StoryNotice.show(
+                anchorContainer = binding.parentRoot,
+                message = "近 7 天收听记录已清空",
+                duration = Snackbar.LENGTH_LONG,
+                actionRes = R.string.action_undo
+            ) {
+                listeningStats.restoreRawJson(backupJson)
+                refreshUi()
+            }
         }
 
         // 1. 每日时长控制
@@ -217,10 +243,218 @@ class ParentControlActivity : AppCompatActivity() {
         binding.seekMaxVolume.progress = (prefs.maxVolumePercent - 30).coerceIn(0, 70)
         binding.tvMaxVolumeLabel.text = "${prefs.maxVolumePercent}%"
 
+        renderWeeklyReport()
         renderCloudPreview()
 
         suppressSwitchCallbacks = false
         hasRenderedOnce = true
+    }
+
+    private fun renderWeeklyReport() {
+        val report = listeningStats.buildWeeklyReport(todayFallbackSeconds = prefs.todayUsedSeconds)
+
+        binding.tvWeeklyTotal.text = formatReportDuration(report.totalSeconds)
+        binding.tvWeeklyAvg.text = formatReportDuration(report.averageSecondsPerDay)
+        binding.tvWeeklyTracks.text = "${report.completedTracks}集"
+
+        val hasAnyStats = report.totalSeconds > 0L || report.completedTracks > 0 || report.topAlbums.isNotEmpty()
+        binding.btnClearWeeklyStats.visibility = if (hasAnyStats) View.VISIBLE else View.GONE
+
+        if (!report.peakPeriodLabel.isNullOrBlank()) {
+            binding.tvPeakPeriodTag.visibility = View.VISIBLE
+            binding.tvPeakPeriodTag.text = "常听 · ${report.peakPeriodLabel}"
+        } else {
+            binding.tvPeakPeriodTag.visibility = View.GONE
+        }
+
+        val limitMinutes = if (prefs.dailyLimitEnabled && prefs.dailyLimitMinutes > 0) {
+            prefs.dailyLimitMinutes
+        } else {
+            0
+        }
+        val safeSelected = selectedReportDayIndex.coerceIn(0, (report.days.size - 1).coerceAtLeast(0))
+        selectedReportDayIndex = safeSelected
+        binding.weeklyChart.setData(
+            items = report.days,
+            limitMinutes = limitMinutes,
+            initialSelectedIndex = safeSelected,
+            animate = !hasRenderedOnce
+        )
+        report.days.getOrNull(safeSelected)?.let { bindSelectedDayDetail(it) }
+
+        val topContainer = binding.containerTopAlbums
+        topContainer.removeAllViews()
+        if (report.topAlbums.isEmpty()) {
+            binding.tvTopAlbumsHeader.visibility = View.GONE
+            topContainer.visibility = View.GONE
+            binding.tvWeeklyEmptyHint.visibility = View.VISIBLE
+        } else {
+            binding.tvTopAlbumsHeader.visibility = View.VISIBLE
+            topContainer.visibility = View.VISIBLE
+            binding.tvWeeklyEmptyHint.visibility = View.GONE
+
+            val maxAlbumSec = report.topAlbums.maxOf { it.totalSeconds }.coerceAtLeast(1L)
+            report.topAlbums.forEachIndexed { idx, item ->
+                topContainer.addView(buildTopAlbumRow(idx + 1, item, maxAlbumSec))
+            }
+        }
+    }
+
+    private fun bindSelectedDayDetail(day: DayBarSummary) {
+        binding.tvSelectedDayDetail.text = when {
+            day.totalSeconds <= 0L && day.completedTracks <= 0 -> "${day.fullDayLabel} · 暂无收听记录"
+            day.completedTracks > 0 -> "${day.fullDayLabel} · ${formatReportDuration(day.totalSeconds)} · 听完 ${day.completedTracks} 集"
+            else -> "${day.fullDayLabel} · 收听 ${formatReportDuration(day.totalSeconds)}"
+        }
+    }
+
+    private fun buildTopAlbumRow(rank: Int, item: TopAlbumSummary, maxSec: Long): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(50)
+            setPadding(0, dp(6), 0, dp(6))
+        }
+
+        // 1. 排名数字（第 1 名用月光金呼应）
+        val rankView = TextView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(20), LinearLayout.LayoutParams.WRAP_CONTENT)
+            text = "$rank"
+            textSize = 13.5f
+            fontFeatureSettings = "tnum"
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (rank == 1) R.color.accent_amber_ink else R.color.ink_secondary
+                )
+            )
+        }
+        row.addView(rankView)
+
+        // 2. 38dp 艾瑞·卡尔圆角缩略封面（优先与当前书架封面一致）
+        val thumbSize = dp(38)
+        val thumbContainer = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(thumbSize, thumbSize).apply {
+                marginEnd = dp(11)
+            }
+        }
+        val thumbImage = ImageView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        thumbContainer.addView(thumbImage)
+
+        val cachedAlbum = StoryRepository.findCachedAlbum(item.albumPath)
+        val isFavorites = item.albumPath == StoryRepository.FAVORITES_ALBUM_PATH
+        ClothBookBinder.bindMiniThumb(
+            container = thumbContainer,
+            imageView = thumbImage,
+            rawAlbumName = cachedAlbum?.name ?: item.albumName,
+            coverFilePath = cachedAlbum?.coverFilePath,
+            isFavorites = isFavorites,
+            isCollection = cachedAlbum?.isCollection == true,
+            albumPath = item.albumPath
+        )
+        row.addView(thumbContainer)
+
+        // 3. 专辑名 + 极简相对占比细条
+        val middle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(10)
+            }
+        }
+        val displayTitle = StoryRepository.cleanAlbumDisplayName(cachedAlbum?.name ?: item.albumName)
+        middle.addView(TextView(this).apply {
+            text = displayTitle
+            textSize = 14f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(context, R.color.ink_primary))
+        })
+
+        val ratio = (item.totalSeconds.toFloat() / maxSec.toFloat()).coerceIn(0.12f, 1f)
+        val barTrack = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4)).apply {
+                topMargin = dp(6)
+            }
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(2).toFloat()
+                setColor(ContextCompat.getColor(context, R.color.surface_container_low))
+            }
+        }
+        val fillRow = LinearLayout(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 1f
+        }
+        fillRow.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, ratio)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(2).toFloat()
+                setColor(
+                    ContextCompat.getColor(
+                        context,
+                        if (rank == 1) R.color.accent_amber else R.color.accent_cloud
+                    )
+                )
+            }
+        })
+        if (ratio < 1f) {
+            fillRow.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f - ratio)
+            })
+        }
+        barTrack.addView(fillRow)
+        middle.addView(barTrack)
+        row.addView(middle)
+
+        // 4. 右侧收听时长与完播集数
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.END
+        }
+        right.addView(TextView(this).apply {
+            text = formatReportDuration(item.totalSeconds)
+            textSize = 13f
+            fontFeatureSettings = "tnum"
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(context, R.color.ink_primary))
+        })
+        if (item.completedTracks > 0) {
+            right.addView(TextView(this).apply {
+                text = "听完 ${item.completedTracks} 集"
+                textSize = 11f
+                fontFeatureSettings = "tnum"
+                setTextColor(ContextCompat.getColor(context, R.color.ink_secondary))
+            })
+        }
+        row.addView(right)
+
+        return row
+    }
+
+    private fun formatReportDuration(seconds: Long): String {
+        if (seconds <= 0L) return "0分钟"
+        if (seconds < 60L) return "<1分钟"
+        val totalMin = (seconds / 60L).toInt()
+        val hours = totalMin / 60
+        val mins = totalMin % 60
+        return when {
+            hours > 0 && mins > 0 -> "${hours}小时${mins}分"
+            hours > 0 -> "${hours}小时"
+            else -> "${mins}分钟"
+        }
     }
 
     private fun renderCloudPreview() {

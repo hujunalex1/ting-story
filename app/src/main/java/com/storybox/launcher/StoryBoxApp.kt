@@ -7,6 +7,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import com.storybox.launcher.cloud.CloudStore
+import com.storybox.launcher.data.ListeningStatsStore
 import com.storybox.launcher.data.StoryPrefs
 import com.storybox.launcher.model.StoryTrack
 import java.io.File
@@ -15,6 +16,8 @@ class StoryBoxApp : Application() {
     lateinit var prefs: StoryPrefs
         private set
     lateinit var cloudStore: CloudStore
+        private set
+    lateinit var listeningStats: ListeningStatsStore
         private set
 
     @OptIn(UnstableApi::class)
@@ -61,6 +64,7 @@ class StoryBoxApp : Application() {
         instance = this
         prefs = StoryPrefs(this)
         cloudStore = CloudStore(this)
+        listeningStats = ListeningStatsStore(this)
     }
 
     companion object {
