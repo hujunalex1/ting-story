@@ -13,6 +13,7 @@
 
     <!-- 10% Single Low-Value Anchor: Twilight Indigo -->
     <color name="accent_primary">#233656</color>
+    <color name="accent_primary_ink">#233656</color>
     <color name="accent_primary_soft">#2A4066</color>
     <color name="accent_primary_deep">#182740</color>
 

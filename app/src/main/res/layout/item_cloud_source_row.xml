@@ -63,7 +63,7 @@
             android:gravity="center"
             android:paddingHorizontal="12dp"
             android:text="@string/cloud_browse"
-            android:textColor="@color/accent_primary"
+            android:textColor="@color/accent_primary_ink"
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
@@ -78,7 +78,7 @@
             android:minWidth="40dp"
             android:paddingHorizontal="6dp"
             android:text="重登"
-            android:textColor="@color/accent_primary"
+            android:textColor="@color/accent_primary_ink"
             android:textSize="12.5sp"
             android:textStyle="bold"
             android:visibility="gone" />

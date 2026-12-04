@@ -17,7 +17,7 @@
         android:layout_height="22dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_folder"
-        app:tint="@color/accent_primary" />
+        app:tint="@color/accent_primary_ink" />
 
     <TextView
         android:id="@+id/tvFileName"

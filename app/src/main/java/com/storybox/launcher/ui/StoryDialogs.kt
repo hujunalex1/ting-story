@@ -571,7 +571,7 @@ object StoryDialogs {
             ).apply { topMargin = context.dp(10) }
         }
 
-        val activeBorderColor = ContextCompat.getColor(context, R.color.accent_primary)
+        val activeBorderColor = ContextCompat.getColor(context, R.color.accent_primary_ink)
         val badgeCheckTint = ContextCompat.getColor(context, R.color.accent_amber)
         val subtleBorderColor = ContextCompat.getColor(context, R.color.outline_subtle)
 

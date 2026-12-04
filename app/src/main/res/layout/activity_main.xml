@@ -264,7 +264,7 @@
                         android:alpha="0.45"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_emblem_book"
-                        app:tint="@color/accent_primary" />
+                        app:tint="@color/accent_primary_ink" />
 
                     <TextView
                         android:id="@+id/tvEmptyHint"

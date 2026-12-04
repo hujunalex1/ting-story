@@ -12,6 +12,7 @@
     <color name="ink_on_banner_secondary">#C4D2EA</color>
 
     <color name="accent_primary">#2C4670</color>
+    <color name="accent_primary_ink">#B3D2FA</color>
     <color name="accent_primary_soft">#365485</color>
     <color name="accent_primary_deep">#1F3254</color>
 

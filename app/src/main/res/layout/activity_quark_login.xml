@@ -63,7 +63,7 @@
         android:paddingVertical="8dp"
         android:text="在下方登录夸克网盘后，点击右上角「完成导入」即可自动同步"
         android:textAppearance="@style/TextAppearance.CloudEar.Label"
-        android:textColor="@color/accent_primary" />
+        android:textColor="@color/accent_primary_ink" />
 
     <WebView
         android:id="@+id/webViewQuark"

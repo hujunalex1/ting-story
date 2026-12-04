@@ -252,7 +252,7 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
         val loopActive = prefs.repeatOne
         val repeatColor = ContextCompat.getColor(
             this,
-            if (loopActive) R.color.accent_primary else R.color.ink_secondary
+            if (loopActive) R.color.accent_primary_ink else R.color.ink_secondary
         )
         binding.tvLoopMode.text = getString(
             if (loopActive) R.string.player_loop_one else R.string.player_loop_auto
@@ -379,7 +379,7 @@ class PlayerActivity : AppCompatActivity(), StoryPlaybackService.Listener {
             holder.tv.text = "${position + 1}.  ${track.title}"
             if (isActive) {
                 holder.tv.setBackgroundResource(R.drawable.bg_playing_row)
-                holder.tv.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary))
+                holder.tv.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary_ink))
                 holder.tv.setTypeface(null, android.graphics.Typeface.BOLD)
             } else {
                 holder.tv.background = null

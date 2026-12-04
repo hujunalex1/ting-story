@@ -363,7 +363,7 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener, Offlin
         binding.btnToggleSort.setTextColor(
             ContextCompat.getColor(
                 this,
-                if (isDescendingOrder) R.color.accent_primary else R.color.ink_secondary
+                if (isDescendingOrder) R.color.accent_primary_ink else R.color.ink_secondary
             )
         )
 
@@ -372,7 +372,7 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener, Offlin
         binding.btnToggleSearch.setTextColor(
             ContextCompat.getColor(
                 this,
-                if (isSearchExpanded || searchQuery.isNotEmpty()) R.color.accent_primary else R.color.ink_secondary
+                if (isSearchExpanded || searchQuery.isNotEmpty()) R.color.accent_primary_ink else R.color.ink_secondary
             )
         )
     }
@@ -457,7 +457,7 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener, Offlin
         }
         val tintColor = ContextCompat.getColor(
             this,
-            if (downloading || allCached) R.color.accent_cloud else R.color.accent_primary
+            if (downloading || allCached) R.color.accent_cloud else R.color.accent_primary_ink
         )
         binding.ivOfflineCacheIcon.setColorFilter(tintColor)
         binding.tvOfflineCacheLabel.setTextColor(tintColor)
@@ -796,9 +796,9 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener, Offlin
                 holder.b.tvTrackNumber.visibility = View.GONE
                 holder.b.ivTrackLeadingIcon.visibility = View.VISIBLE
                 holder.b.ivTrackLeadingIcon.setImageResource(R.drawable.ic_waveform)
-                holder.b.ivTrackLeadingIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.accent_primary))
+                holder.b.ivTrackLeadingIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.accent_primary_ink))
 
-                holder.b.tvTrackTitle.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary))
+                holder.b.tvTrackTitle.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary_ink))
                 holder.b.tvTrackTitle.setTypeface(null, android.graphics.Typeface.BOLD)
                 holder.b.trackStatusRow.visibility = View.VISIBLE
                 holder.b.vTrackPlayingDot.visibility = View.VISIBLE
@@ -809,7 +809,7 @@ class AlbumActivity : AppCompatActivity(), StoryPlaybackService.Listener, Offlin
                     ""
                 }
                 holder.b.tvTrackStatus.text = originBookPrefix + statusLabel + timePart
-                holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary))
+                holder.b.tvTrackStatus.setTextColor(ContextCompat.getColor(ctx, R.color.accent_primary_ink))
             } else {
                 holder.b.trackRowRoot.background = null
                 holder.b.ivTrackLeadingIcon.visibility = View.GONE

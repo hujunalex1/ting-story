@@ -165,7 +165,7 @@
                         android:layout_gravity="center"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_cloud"
-                        app:tint="@color/accent_primary" />
+                        app:tint="@color/accent_primary_ink" />
                 </FrameLayout>
 
                 <LinearLayout

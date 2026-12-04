@@ -322,7 +322,7 @@ class CloudBrowserActivity : AppCompatActivity() {
             when {
                 item.isFolder -> {
                     holder.b.ivFileIcon.setImageResource(R.drawable.ic_folder)
-                    holder.b.ivFileIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.accent_primary))
+                    holder.b.ivFileIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.accent_primary_ink))
                     holder.b.ivFileChevron.visibility = View.VISIBLE
                 }
                 CloudManager.isAudioFile(item.name) -> {

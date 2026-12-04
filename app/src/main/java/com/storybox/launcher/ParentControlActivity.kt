@@ -563,7 +563,7 @@ class ParentControlActivity : AppCompatActivity() {
             button.backgroundTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(this, R.color.surface_container)
             )
-            button.setTextColor(ContextCompat.getColor(this, R.color.accent_primary))
+            button.setTextColor(ContextCompat.getColor(this, R.color.accent_primary_ink))
             button.elevation = dp(2).toFloat()
         } else {
             button.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
